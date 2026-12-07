@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     paths: ['android/**', 'www-src.txt']
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -30,3 +32,14 @@ jobs:
         with:
           name: quran-app-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish release q2.1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk quran-app-Q2.1.apk
+          sha256sum quran-app-Q2.1.apk | tee quran-app-Q2.1.apk.sha256
+          ls -l quran-app-Q2.1.apk
+          gh release view q2.1 >/dev/null 2>&1 || gh release create q2.1 --target "$GITHUB_SHA" --title "Q2.1 - Mushaf Almuin" --notes "Q2.1: fixes wrong prayer times (Fajr/Isha used zero angles). Android APK (debug build). Web app: https://deckstudio-app.github.io/quran/"
+          gh release upload q2.1 quran-app-Q2.1.apk quran-app-Q2.1.apk.sha256 --clobber
+          gh release edit q2 --notes "SUPERSEDED by q2.1: this build showed wrong prayer times. Use https://github.com/${GITHUB_REPOSITORY}/releases/tag/q2.1"
+          gh release delete-asset q2 quran-app-Q2.apk -y || true
