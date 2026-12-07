@@ -1,0 +1,177 @@
+// reader.js - mushaf reading view: verses, word sheet (meaning + inline tafsir),
+// verse sheet (audio, bookmark, tafsir), hifz mode, khatma auto-tracking.
+import{Q,META,S,group,tjal,tgh,tsaadi,POS,gnOf,gnStart}from"./state.js";
+import{T}from"./i18n.js";
+import{$,ar,esc,norm,toast,openSheet,closeSheet,debounce,copy}from"./ui.js";
+import{idbGet,idbPut,idbDel,idbAll,bitsGet,bitsSet,s2b,b2s,bitsNew}from"./db.js";
+import{playAyah,playRange,playWord,audioStop}from"./audio.js";
+const main=$("#main");
+export let R=null;                 // current reader state {s,g,bm:Set,hifz:bool,hidden:bool}
+let ktTimer=null,ktDirty=new Set();// khatma write coalescing
+export function setR(v){R=v}
+/* ---------- surah view ---------- */
+export async function viewSurah(s,a){
+  if(!(s>=1&&s<=114)){location.hash="#/";return}
+  const m=META[s-1];$("#title").textContent=(S.lang==="en"?"Surah ":"سورة ")+m[1];
+  $("#hplay").style.display="";$("#hplay").onclick=()=>playSurahFrom(s,1);
+  const g=await group(s);
+  R={s,g,next:0,total:m[3],hifz:false};
+  const bm=new Set((await idbAll("bm")).map(x=>x.k));R.bm=bm;
+  let h=`<div class="pad"><div class="surahhead"><div class="ban">سورة ${m[1]}</div><small>${m[4]==="makkah"?T("makkah"):T("madinah")} · ${ar(m[3])} ${T("ayahs")} · ${T("revelOrder")} ${ar(m[5])}</small></div>`;
+  if(s!==1&&s!==9)h+=`<div class="bism">${T("bismillah")}</div>`;
+  h+=`<div class="btns" style="justify-content:center;margin:4px 0 10px"><button class="btn sm ghost" id="hifzT">${T("hifzMode")}</button><button class="btn sm ghost" id="hideT" style="display:none">${T("hideWords")}</button></div>`;
+  h+=`<div class="q" id="qt" style="font-size:${S.size}px"></div><div id="more" style="height:40px"></div>`;
+  const pn=[];if(s>1)pn.push(`<button class="btn ghost" onclick="location.hash='#/s/${s-1}'">◀ ${META[s-2][1]}</button>`);if(s<114)pn.push(`<button class="btn ghost" onclick="location.hash='#/s/${s+1}'">${META[s][1]} ▶</button>`);
+  h+=`<div class="btns" style="justify-content:space-between">${pn.join("")}</div></div>`;
+  main.innerHTML=h;main.scrollTop=0;
+  $("#hifzT").onclick=toggleHifz;$("#hideT").onclick=toggleHide;
+  renderChunk(Math.max(40,a+10));
+  if(a>1){const el=document.getElementById("v"+a);if(el){el.scrollIntoView({block:"start"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1800)}}
+  const io=new IntersectionObserver(es=>{if(es[0].isIntersecting&&R&&R.next<R.total)renderChunk(40)},{root:main,rootMargin:"600px"});
+  io.observe($("#more"));R.io=io;
+  main.onscroll=debounce(()=>{saveLast();markRead()},500);
+  saveLast();
+}
+export function renderChunk(n){
+  const {s}=R,t=Q[s-1];let h="";const end=Math.min(R.total,R.next+n);
+  for(let a=R.next+1;a<=end;a++){
+    h+=`<span class="vs${R.bm.has(s+":"+a)?" bm":""}" id="v${a}" data-a="${a}">`+t[a-1].map((w,i)=>`<span class="w" data-a="${a}" data-i="${i}">${w}</span>`).join(" ")+` <span class="vn" data-a="${a}">${ar(a)}</span> </span>`;
+  }
+  R.next=end;$("#qt").insertAdjacentHTML("beforeend",h);
+  if(R.hifz&&R.hidden)applyHide();
+}
+function saveLast(){if(!R)return;const top=main.getBoundingClientRect().top+10;const vs=main.querySelectorAll(".vs");for(const v of vs){const r=v.getBoundingClientRect();if(r.bottom>top){import("./db.js").then(d=>d.store.set("last",[R.s,+v.dataset.a]));return}}}
+/* ---------- khatma auto-track ---------- */
+function markRead(){
+  if(!R)return;const top=main.getBoundingClientRect().top+window.innerHeight*0.6;
+  for(const v of main.querySelectorAll(".vs")){const r=v.getBoundingClientRect();if(r.top<top)ktDirty.add(+v.dataset.a);else break}
+  if(ktTimer)return;ktTimer=setTimeout(flushKhatma,1500);
+}
+async function flushKhatma(){
+  ktTimer=null;if(!R||!ktDirty.size)return;
+  const s=R.s,list=[...ktDirty];ktDirty.clear();
+  const row=(await idbGet("khatma",s))||{s,bits:""};
+  const b=s2b(row.bits,R.total);let ch=false;
+  for(const a of list){if(!bitsGet(b,a-1)){bitsSet(b,a-1);ch=true}}
+  if(ch){row.bits=b2s(b);await idbPut("khatma",row)}
+}
+/* ---------- hifz mode ---------- */
+function toggleHifz(){R.hifz=!R.hifz;$("#hifzT").classList.toggle("on",R.hifz);$("#hideT").style.display=R.hifz?"":"none";
+  if(R.hifz){R.hidden=true;applyHide();toast(T("hifzHint"))}else{R.hidden=false;applyHide()}}
+function toggleHide(){R.hidden=!R.hidden;applyHide()}
+function applyHide(){
+  document.querySelectorAll("#qt .w").forEach(w=>{w.classList.toggle("hid",R.hifz&&R.hidden&&!w.classList.contains("rv"))});
+  $("#hideT").textContent=R.hidden?T("showAll"):T("hideWords");
+  if(R.hidden)document.querySelectorAll("#qt .w.rv").forEach(w=>w.classList.remove("rv"));
+}
+/* ---------- click handling ---------- */
+export function readerClick(e){
+  if(!R||!e.target.closest("#qt"))return false;
+  const w=e.target.closest(".w"),n=e.target.closest(".vn");
+  if(w){
+    if(R.hifz&&w.classList.contains("hid")){w.classList.remove("hid");w.classList.add("rv");return true}
+    openWord(R.s,+w.dataset.a,+w.dataset.i,w);return true;
+  }
+  if(n){openVerse(R.s,+n.dataset.a);return true}
+  return false;
+}
+/* ---------- tafsir block (shared by word & verse sheets) ---------- */
+export async function tafsirHtml(s,a,g,which){
+  which=which||S.taf||"muy";
+  let body="",name="";
+  if(which==="muy"){name=T("tafMuyassar");body=(g.t[s]&&g.t[s][a-1])||""}
+  else if(which==="jal"){name=T("tafJalalayn");const j=await tjal(s);body=(j[s]&&j[s][a-1])||""}
+  else{name=T("tafSaadi");try{body=await tsaadi(s,a)}catch(e){body=""}}
+  if(!body)body=T("noTafsir");
+  return `<div class="taf"><span class="tn">${name}</span> · ${META[s-1][1]} ${ar(a)}<br>${esc(body)}</div>`;
+}
+function tafTabs(cur){
+  const T3=[["muy","tafMuyassar"],["jal","tafJalalayn"],["saadi","tafSaadi"]];
+  return `<div class="chips" style="margin-top:10px">${T3.map(([k,n])=>`<button class="btn sm ${k===cur?"":"ghost"}" data-taf="${k}">${T(n)}</button>`).join("")}</div>`;
+}
+function wireTafTabs(s,a,g,box){
+  box.querySelectorAll("[data-taf]").forEach(b=>b.onclick=async()=>{
+    S.taf=b.dataset.taf;const{saveS}=await import("./state.js");saveS();
+    box.innerHTML=tafTabs(S.taf)+`<div class="muted" style="text-align:center">…</div>`;
+    box.innerHTML=tafTabs(S.taf)+await tafsirHtml(s,a,g,S.taf);wireTafTabs(s,a,g,box);
+  });
+}
+/* ---------- word sheet ---------- */
+export async function openWord(s,a,i,el){
+  document.querySelectorAll(".w.on").forEach(x=>x.classList.remove("on"));el.classList.add("on");
+  const g=await group(s);const d=(g.w[s]&&g.w[s][a-1]&&g.w[s][a-1][i])||["","","","",""];
+  const word=Q[s-1][a-1][i];
+  const [en,tr,root,lem,pos]=d;
+  // arabic meaning from gharib pairs (best phrase containing this word)
+  let arMean="",pairs=[];
+  try{const gh=await tgh(s);pairs=(gh[s]&&gh[s][a-1])||[];
+    const nw=norm(word);let best=null;
+    for(const [ph,mn] of pairs){const np=norm(ph);if(np.includes(nw)||nw.includes(np)){if(!best||np.length<best[0])best=[np.length,mn]}}
+    if(best)arMean=best[1];
+  }catch(e){}
+  let h=`<p class="big">${word}</p>`;
+  if(arMean)h+=`<div class="mean">${esc(arMean)}</div>`;
+  h+=`<div class="mean" dir="ltr">${esc(en)||"—"}</div><div class="tr">${esc(tr)}</div><div class="chips">`;
+  if(root)h+=`<span class="chip">${T("root")}: <b>${root}</b></span>`;
+  if(lem)h+=`<span class="chip">${T("lemma")}: <b>${lem}</b></span>`;
+  if(pos&&POS[pos])h+=`<span class="chip">${POS[pos]}</span>`;
+  h+=`<span class="chip">${META[s-1][1]} · ${ar(a)}</span></div><div class="btns" style="justify-content:center">`;
+  h+=`<button class="btn sm ghost" id="bWav">${T("playWord")}</button>`;
+  if(root)h+=`<button class="btn sm ghost" id="bRoot">${T("rootWords")}</button>`;
+  h+=`</div>`;
+  if(pairs.length>1)h+=`<div class="taf"><span class="tn">${T("gharibSrc")}</span><br>${pairs.map(p=>`﴿${esc(p[0])}﴾ ${esc(p[1])}`).join("<br>")}</div>`;
+  h+=`<div id="tafbox">${tafTabs(S.taf||"muy")}${await tafsirHtml(s,a,g)}</div><div id="sx"></div>`;
+  openSheet(h);
+  $("#bWav").onclick=()=>playWord(s,a,i+1);
+  if(root)$("#bRoot").onclick=()=>showRoot(root);
+  wireTafTabs(s,a,g,$("#tafbox"));
+}
+/* ---------- root occurrences ---------- */
+export async function showRoot(root){
+  const{jget}=await import("./state.js");
+  const R2=await jget("roots.json");const occ=R2[root]||[];
+  let h=`<div class="taf"><b>${T("root")} ${root}</b>: ${ar(occ.length)} ${T("occInQuran")}<div style="margin-top:6px">`;
+  const seen=new Set(),lim=[];for(const [s,a,i] of occ){const k=s+":"+a;if(seen.has(k))continue;seen.add(k);lim.push([s,a,i]);if(lim.length>=40)break}
+  h+=lim.map(([s,a,i])=>{const ws=Q[s-1][a-1];return `<div class="ref" data-s="${s}" data-a="${a}"><small class="muted">${META[s-1][1]} ${ar(a)}</small><div class="q">${ws.map((w,j)=>j===i-1?`<mark>${w}</mark>`:w).join(" ")}</div></div>`}).join("");
+  h+="</div></div>";
+  const sx=$("#sx")||$("#sheet");sx.innerHTML=h;
+  sx.querySelectorAll(".ref").forEach(r=>r.onclick=()=>{location.hash=`#/s/${r.dataset.s}/${r.dataset.a}`});
+  $("#sheet").scrollTo({top:200,behavior:"smooth"});
+}
+/* ---------- verse sheet ---------- */
+export async function openVerse(s,a){
+  const key=s+":"+a,g=await group(s);
+  const has=R.bm.has(key);
+  openSheet(`<div class="chips"><span class="chip">${META[s-1][1]} · ${T("ayah")} ${ar(a)}</span></div>
+  <div class="q" style="font-size:${Math.max(22,S.size-2)}px;text-align:center">${Q[s-1][a-1].join(" ")}</div>
+  <div class="btns" style="justify-content:center">
+  <button class="btn sm" id="vp">${T("playAyah")}</button>
+  <button class="btn sm ghost" id="vr">${T("repeat")} ×3</button>
+  <button class="btn sm ghost" id="vb">${has?T("delBm"):T("saveBm")}</button>
+  <button class="btn sm ghost" id="vm">${T("markMemorized")}</button>
+  <button class="btn sm ghost" id="vc">${T("copy")}</button></div>
+  <div id="tafbox">${tafTabs(S.taf||"muy")}${await tafsirHtml(s,a,g)}</div><div id="sx"></div>`);
+  const gn=gnOf(s,a);
+  $("#vp").onclick=()=>playAyah(gn,`${META[s-1][1]} ${ar(a)}`);
+  $("#vr").onclick=()=>playAyah(gn,`${META[s-1][1]} ${ar(a)} ×3`,2);
+  $("#vb").onclick=async()=>{
+    if(R.bm.has(key)){R.bm.delete(key);await idbDel("bm",key);toast(T("bmRemoved"))}
+    else{R.bm.add(key);await idbPut("bm",{k:key});toast(T("bmSaved"))}
+    const el=document.getElementById("v"+a);if(el)el.classList.toggle("bm",R.bm.has(key));closeSheet();
+  };
+  $("#vm").onclick=async()=>{
+    const k=key,ex=await idbGet("hifz",k);
+    const today=new Date().toISOString().slice(0,10);
+    await idbPut("hifz",ex?ex:{k,ivl:0,due:today,reps:0,added:today});
+    const el=document.getElementById("v"+a);if(el)el.classList.add("done");
+    toast(T("memorizedOk"));
+  };
+  $("#vc").onclick=()=>copy(Q[s-1][a-1].join(" ")+" ﴿"+META[s-1][1]+": "+a+"﴾");
+  wireTafTabs(s,a,g,$("#tafbox"));
+}
+/* ---------- play whole surah ---------- */
+export function playSurahFrom(s,a){
+  const list=[];
+  for(let x=a;x<=META[s-1][3];x++)list.push([`https://cdn.islamic.network/quran/audio/128/ar.alafasy/${gnOf(s,x)}.mp3`,`${META[s-1][1]} ${ar(x)}`]);
+  playRange(list);
+}

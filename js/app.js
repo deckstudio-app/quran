@@ -1,0 +1,106 @@
+// app.js - boot, router, navigation, home and settings views.
+import{Q,META,GR,S,saveS,boot,JUZ,VERSION,THEMES}from"./state.js";
+import{T,LANG,setLang,applyI18nStatic}from"./i18n.js";
+import{$,ar,esc,norm,toast,closeSheet}from"./ui.js";
+import{store,migrate,idbAll}from"./db.js";
+import{viewSurah,readerClick,R,setR}from"./reader.js";
+import{viewSearch}from"./search.js";
+import{viewAz,viewCat}from"./azkar.js";
+import{viewPrayer}from"./prayer.js";
+import{viewHifz}from"./hifz.js";
+import{audioStop}from"./audio.js";
+const main=$("#main");
+let curTab="home";
+/* ---------- router ---------- */
+async function route(){
+  closeSheet();main.onclick=null;main.onscroll=null;if(R&&R.io)R.io.disconnect();
+  $("#hplay").style.display="none";
+  const p=(location.hash||"#/").slice(2).split("/");
+  const t=p[0]||"home";
+  let tab=t;if(t==="s")tab="home";if(t==="c")tab="az";
+  curTab=tab;
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
+  $("#back").style.display=(t==="s"||t==="c")?"":"none";
+  try{
+    if(t==="s")await viewSurah(+p[1],+p[2]||1);
+    else if(t==="search")viewSearch(decodeURIComponent(p[1]||""));
+    else if(t==="az")viewAz(p[1]||"adhkar");
+    else if(t==="c")await viewCat(+p[1]);
+    else if(t==="prayer")viewPrayer();
+    else if(t==="hifz")await viewHifz(p[1]||"hifz");
+    else if(t==="set")viewSet();
+    else await viewHome(p[1]||"surah");
+  }catch(e){console.error(e);main.innerHTML=`<div class="empty">${T("loadErr")}<br><br><button class="btn" onclick="location.reload()">${T("retry")}</button></div>`}
+}
+window.addEventListener("hashchange",route);
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{audioStop();location.hash="#/"+(b.dataset.t==="home"?"":b.dataset.t)});
+$("#back").onclick=()=>{if(history.length>1)history.back();else location.hash="#/"};
+$("#hq").onclick=()=>location.hash="#/search";
+main.addEventListener("click",e=>{if(curTab==="home"&&readerClick(e))return});
+/* ---------- home ---------- */
+async function viewHome(tab){
+  $("#title").textContent=T("appName");main.scrollTop=0;
+  const last=store.get("last",null);
+  let h='<div class="pad">';
+  if(last){const m=META[last[0]-1];h+=`<div class="row cont" data-go="${last[0]}/${last[1]}"><div style="flex:1"><small>${T("contRead")}</small><br><b>${S.lang==="en"?"Surah ":"سورة "}${m[1]}</b> <small>${T("ayah")} ${ar(last[1])}</small></div><span style="font-size:20px">‹</span></div>`}
+  h+=`<div class="seg"><button data-k="surah" class="${tab==="surah"?"on":""}">${T("surahs")}</button><button data-k="juz" class="${tab==="juz"?"on":""}">${T("juz")}</button><button data-k="bm" class="${tab==="bm"?"on":""}">${T("bookmarks")}</button></div><div id="hl"></div></div>`;
+  main.innerHTML=h;
+  const cg=main.querySelector("[data-go]");if(cg)cg.onclick=()=>location.hash=`#/s/${cg.dataset.go}`;
+  main.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>location.hash="#/home/"+b.dataset.k);
+  const hl=$("#hl");
+  if(tab==="surah"){
+    hl.innerHTML=`<input type="search" id="sf" placeholder="${T("searchSurahPh")}" autocomplete="off"><div style="height:10px"></div><div id="sl"></div>`;
+    const draw=q=>{const n=norm(q.trim());$("#sl").innerHTML=META.filter(m=>!n||norm(m[1]).includes(n)||m[2].toLowerCase().includes(n.toLowerCase())||String(m[0])===n).map(m=>`<div class="row" data-go="${m[0]}"><div class="num">${ar(m[0])}</div><div class="t"><b>${m[1]}</b><small>${m[4]==="makkah"?T("makkah"):T("madinah")} · ${ar(m[3])} ${T("ayahs")}</small></div></div>`).join("")||`<div class="empty">${T("noResult")}</div>`;
+      $("#sl").querySelectorAll(".row").forEach(r=>r.onclick=()=>location.hash="#/s/"+r.dataset.go)};
+    draw("");$("#sf").oninput=e=>draw(e.target.value);
+  }else if(tab==="juz"){
+    hl.innerHTML=JUZ.map((j,i)=>{const[s,a]=j.split(":").map(Number);return `<div class="row" data-go="${s}/${a}"><div class="num">${ar(i+1)}</div><div class="t"><b>${T("juz")} ${ar(i+1)}</b><small>${T("juzStart")} ${META[s-1][1]} ${ar(a)}</small></div></div>`}).join("");
+    hl.querySelectorAll(".row").forEach(r=>r.onclick=()=>location.hash="#/s/"+r.dataset.go);
+  }else{
+    const bm=(await idbAll("bm")).map(x=>x.k).sort((a,b)=>{const[x1,y1]=a.split(":").map(Number),[x2,y2]=b.split(":").map(Number);return x1-x2||y1-y2});
+    hl.innerHTML=bm.length?bm.map(k=>{const[s,a]=k.split(":").map(Number);return `<div class="row" data-go="${s}/${a}"><div class="num">${ar(a)}</div><div class="t"><b>${META[s-1][1]}</b><small>${esc(Q[s-1][a-1].join(" ").slice(0,60))}…</small></div></div>`}).join(""):`<div class="empty">${T("noBm")}</div>`;
+    hl.querySelectorAll(".row").forEach(r=>r.onclick=()=>location.hash="#/s/"+r.dataset.go);
+  }
+}
+/* ---------- settings ---------- */
+function viewSet(){
+  $("#title").textContent=T("navSet");
+  let h=`<div class="pad set"><label>${T("theme")}</label><div class="sw">`+Object.entries(THEMES).map(([k,v])=>`<button data-th="${k}" title="${S.lang==="en"?v[2]:v[1]}" class="${S.theme===k?"on":""}" style="background:${v[0]}"></button>`).join("")+`</div><div class="muted" style="margin-top:6px">${Object.values(THEMES).map(v=>S.lang==="en"?v[2]:v[1]).join(" · ")}</div>`;
+  h+=`<label>${T("fontSize")}</label><input type="range" id="fs" min="20" max="48" value="${S.size}" style="width:100%"><div class="prev q" id="pv" style="font-size:${S.size}px">${T("bismillah")}</div>`;
+  h+=`<label>${T("lang")}</label><div class="seg" style="max-width:260px"><button data-l="ar" class="${LANG==="ar"?"on":""}">العربية</button><button data-l="en" class="${LANG==="en"?"on":""}">English</button></div>`;
+  h+=`<div class="sep"></div><b>${T("about")}</b><div class="card muted" style="line-height:2;margin-top:8px">${T("version")} <b style="color:var(--accent)">${VERSION}</b><br>
+  <b>${T("sourcesT")}</b><br>
+  • ${S.lang==="en"?"Quran text (Uthmani): Tanzil project, CC BY 3.0, unmodified":"نص القرآن (الرسم العثماني): مشروع تنزيل tanzil.net، CC BY 3.0، دون تعديل"}<br>
+  • ${S.lang==="en"?"Al-Muyassar tafsir: King Fahd Complex (non-commercial use)":"التفسير الميسر: مجمع الملك فهد (للاستخدام غير التجاري)"}<br>
+  • ${S.lang==="en"?"Al-Jalalayn tafsir: classical, public domain (via tafsir_api, MIT)":"تفسير الجلالين: تراث عام (عبر tafsir_api، MIT)"}<br>
+  • ${S.lang==="en"?"As-Saadi tafsir: public domain, loaded online (tafsir_api)":"تفسير السعدي: تراث عام، يُحمَّل عبر الإنترنت (tafsir_api)"}<br>
+  • ${S.lang==="en"?"Arabic word meanings: Al-Muyassar fi Gharib al-Quran, King Fahd Complex (non-commercial)":"معاني الكلمات بالعربية: الميسر في غريب القرآن، مجمع الملك فهد (غير تجاري)"}<br>
+  • ${S.lang==="en"?"English word meanings: Quran.com word-by-word":"معاني الكلمات بالإنجليزية: Quran.com word-by-word"}<br>
+  • ${S.lang==="en"?"Roots & morphology: Quranic Arabic Corpus (GPL)":"الجذور والصرف: Quranic Arabic Corpus (GPL)"}<br>
+  • ${S.lang==="en"?"Recitation: Mishary Alafasy, everyayah.com / Islamic Network CDN":"التلاوة: مشاري العفاسي، everyayah.com / Islamic Network"}<br>
+  • ${S.lang==="en"?"Athkar: Hisn al-Muslim (MIT data)":"الأذكار: حصن المسلم (بيانات MIT)"}<br>
+  • ${S.lang==="en"?"Hadith: Nawawi 40 (Unlicense)":"الأحاديث: الأربعون النووية (Unlicense)"}<br>
+  • ${S.lang==="en"?"Prayer times: adhan library (MIT, Batoul Apps), computed offline":"مواقيت الصلاة: مكتبة adhan (MIT)، حساب محلي دون إنترنت"}<br>
+  • ${S.lang==="en"?"Font: Amiri Quran (OFL)":"الخط: Amiri Quran (OFL)"}<br>
+  <b>${T("verifyT")}</b><br>
+  ${S.lang==="en"?"The Quranic text was verified verse-by-verse (6236 verses) against the Quran.com Uthmani text.":"تمت مطابقة نص القرآن آية بآية (6236 آية) مع النص العثماني من Quran.com."}<br>
+  <b>${T("limitsT")}</b><br>
+  ${S.lang==="en"?"Audio and As-Saadi tafsir need internet the first time. This app is an aid, not a replacement for a printed mushaf or a scholar.":"الصوت وتفسير السعدي يحتاجان إنترنت أول مرة. هذا التطبيق وسيلة مساعدة وليس بديلا عن مصحف مطبوع أو عالم."}
+  </div><div class="btns"><button class="btn ghost" id="upd">${T("updApp")}</button></div></div>`;
+  main.innerHTML=h;
+  main.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{S.theme=b.dataset.th;saveS();applyTheme();viewSet()});
+  $("#fs").oninput=e=>{S.size=+e.target.value;saveS();$("#pv").style.fontSize=S.size+"px"};
+  main.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{S.lang=b.dataset.l;saveS();setLang(S.lang);applyLang();viewSet()});
+  $("#upd").onclick=async()=>{try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.reload()};
+}
+/* ---------- theme & language ---------- */
+export function applyTheme(){document.documentElement.dataset.theme=S.theme;const m=document.querySelector('meta[name=theme-color]');m.content=getComputedStyle(document.documentElement).getPropertyValue("--head").trim()||"#0f5c4a"}
+function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==="en"?"ltr":"rtl";applyI18nStatic()}
+/* ---------- boot ---------- */
+(async function(){
+  setLang(S.lang||"ar");applyLang();applyTheme();
+  try{await boot()}catch(e){main.innerHTML=`<div class="empty">${T("loadErr")}<br><br><button class="btn" onclick="location.reload()">${T("retry")}</button></div>`;return}
+  await migrate();
+  route();
+  if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+})();
