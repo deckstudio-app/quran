@@ -31,6 +31,7 @@ dailyRemHint:["اختر الأوقات ثم نزّل ملف التقويم وا�
 dlIcs:["تنزيل ملف التقويم (.ics)","Download calendar (.ics)"],openGcal:["فتح في تقويم جوجل","Open in Google Calendar"],
 remNote:["التنبيه الفعلي يعتمد على تطبيق التقويم عندك. الموقع نفسه لا يرسل إشعارات وهو مغلق. نسخة التطبيق (APK) تدعم الإشعارات.","Real alerts depend on your calendar app; the website itself cannot notify while closed. The APK version supports notifications."],
 mAthkar:["أذكار الصباح","Morning athkar"],eAthkar:["أذكار المساء","Evening athkar"],sAthkar:["أذكار النوم","Night athkar"],
+remSetNat:["تم ضبط التذكيرات اليومية في إشعارات الجوال","Daily reminders set in phone notifications"],
 searchAzPh:["ابحث في كل الأذكار والأدعية","Search all athkar and duas"],
 listen:["استماع","Listen"],ttsNote:["قراءة آلية بصوت الجهاز","Device voice (TTS)"],
 repCount:["التكرار","Repeat"],tapCount:["اضغط للعد","tap to count"],left:["المتبقي","left"],done:["تم ✓","Done ✓"],

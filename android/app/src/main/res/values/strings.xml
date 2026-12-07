@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">المعين</string>
+    <string name="title_activity_main">المعين</string>
+    <string name="package_name">app.deckstudio.quran</string>
+    <string name="custom_url_scheme">app.deckstudio.quran</string>
+</resources>

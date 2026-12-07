@@ -2,6 +2,7 @@
 // daily calendar reminders (.ics), and optional device-voice playback (TTS).
 import{Q,META,jget,S,saveS}from"./state.js";
 import{T}from"./i18n.js";
+import{nativeReminders}from"./native.js";
 import{$,ar,esc,norm,toast,copy}from"./ui.js";
 import{store}from"./db.js";
 const main=$("#main");
@@ -40,7 +41,7 @@ async function azAdhkar(box){
   box.querySelectorAll(".row[data-c]").forEach(r=>r.onclick=()=>location.hash="#/c/"+r.dataset.c);
   const upd=()=>{box.querySelectorAll("[data-k]").forEach(i=>rm[i.dataset.k]=i.value||rm[i.dataset.k]);box.querySelectorAll("[data-on]").forEach(i=>rm.on[i.dataset.on]=i.checked);store.set("rem",rm);$("#gcal").href=gcalLink(rm)};
   box.querySelectorAll("#remc input").forEach(i=>i.onchange=upd);upd();
-  $("#ics").onclick=()=>{upd();downloadICS(rm)};
+  $("#ics").onclick=async()=>{upd();if(await nativeReminders(rm,{m:T("mAthkar"),e:T("eAthkar"),s:T("sAthkar")})){toast(T("remSetNat"))}else downloadICS(rm)};
   const draw=q=>{const n=norm(q.trim());$("#al").innerHTML=cats.filter(c=>!n||norm(c[1]).includes(n)||c[2].some(it=>norm(it[0]).includes(n))).map(c=>`<div class="row" data-c="${c[0]}"><div class="num">${ar(c[0])}</div><div class="t"><b style="font-family:inherit;font-size:17px">${c[1]}</b></div></div>`).join("")||`<div class="empty">${T("noResult")}</div>`;
     $("#al").querySelectorAll(".row").forEach(r=>r.onclick=()=>location.hash="#/c/"+r.dataset.c)};
   draw("");$("#af").oninput=e=>draw(e.target.value);
