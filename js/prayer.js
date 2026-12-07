@@ -36,7 +36,7 @@ function useGps(){
 }
 function times(){
   const co=new adhan.Coordinates(loc()[0],loc()[1]);
-  const p=new adhan.CalculationParameters(METHODS[S.method]?S.method:"UmmAlQura");
+  const p=adhan.CalculationMethod[METHODS[S.method]?S.method:"UmmAlQura"]();
   p.madhab=adhan.Madhab.Shafi;
   return new adhan.PrayerTimes(co,new Date(),p);
 }
