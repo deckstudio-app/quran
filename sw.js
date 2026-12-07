@@ -1,5 +1,5 @@
 // sw.js - offline-first service worker. Precaches the whole app shell and data.
-const V="quran-Q2.1";
+const V="quran-Q2.1-r2";
 const SHELL=[
  "./","index.html","manifest.webmanifest","AmiriQuran.ttf","icon192.png","icon512.png","adhan.min.js",
  "js/app.js","js/state.js","js/db.js","js/ui.js","js/i18n.js","js/reader.js","js/search.js","js/azkar.js","js/prayer.js","js/hifz.js","js/audio.js","js/native.js",
