@@ -1,5 +1,5 @@
 // sw.js - offline-first service worker. Precaches the whole app shell and data.
-const V="quran-Q2.1-r2";
+const V="quran-Q2.1-r3";
 const SHELL=[
  "./","index.html","manifest.webmanifest","AmiriQuran.ttf","icon192.png","icon512.png","adhan.min.js",
  "js/app.js","js/state.js","js/db.js","js/ui.js","js/i18n.js","js/reader.js","js/search.js","js/azkar.js","js/prayer.js","js/hifz.js","js/audio.js","js/native.js",
@@ -8,7 +8,7 @@ const SHELL=[
  "tj0.json","tj1.json","tj2.json","tj3.json","tj4.json","tj5.json","tj6.json","tj7.json",
  "gh0.json","gh1.json","gh2.json","gh3.json","gh4.json","gh5.json","gh6.json","gh7.json"
 ];
-self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
+self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(SHELL.map(u=>fetch(new Request(u,{cache:"reload"})).then(r=>{if(!r.ok)throw new Error(u);return c.put(u,r)})))).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=="quran-audio").map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{
  const r=e.request;if(r.method!=="GET")return;
