@@ -1,1 +1,20 @@
-Quran app
+# المصحف المعين (Mushaf Almuin)
+
+Static, offline-capable Quran PWA. No build step: `index.html` + data files.
+
+## Sources and licenses
+- Quran text: Tanzil (tanzil.net), CC BY 3.0, verbatim, unmodified.
+- Tafsir al-Muyassar: King Fahd Complex via tanzil.net (non-commercial).
+- Word meanings/transliteration: Quran.com word-by-word API.
+- Roots/lemmas/POS: Quranic Arabic Corpus 0.4 (GPL), mustafa0x/quran-morphology.
+- Athkar: Hisn al-Muslim data from YousefAsalya/Islamic-Pro-azkar-API (MIT).
+- Hadith: Forty Hadith an-Nawawi, fawazahmed0/hadith-api (Unlicense).
+- Font: Amiri Quran (OFL).
+This app is GPL-3.0 because it ships GPL-derived morphology data.
+
+## Extending
+- Themes: add a `[data-theme=name]{...}` block in the CSS and an entry in `THEMES`.
+- Duas: add a row to `DUAS` (surah, ayah range, word to start at).
+- Athkar: append categories to `adhkar.json` as `[id, title, [[text, count], ...]]`.
+- New tafsir/translation: add per-verse arrays to the `t` section of `g*.json`.
+- Bump `VERSION` in index.html and `V` in sw.js on each release.

@@ -1,0 +1,2 @@
+This app is distributed under GPL-3.0 because it includes data derived from the Quranic Arabic Corpus (GPL).
+See README.md for the licenses of each data source (Tanzil CC BY 3.0, Quran.com, MIT, Unlicense, OFL).
