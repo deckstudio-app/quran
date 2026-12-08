@@ -19,7 +19,7 @@ tafMuyassar:["التفسير الميسر","Al-Muyassar"],tafJalalayn:["تفسي
 noTafsir:["لا يوجد تفسير لهذه الآية من هذا المصدر","No tafsir for this verse from this source"],
 playAyah:["تشغيل الآية","Play verse"],playSurah:["تشغيل السورة","Play surah"],playWord:["نطق الكلمة","Pronounce word"],
 repeat:["تكرار","Repeat"],stop:["إيقاف","Stop"],
-saveBm:["حفظ علامة","Bookmark"],delBm:["حذف العلامة","Remove bookmark"],copy:["نسخ","Copy"],copied:["تم النسخ","Copied"],bmSaved:["تم حفظ العلامة","Bookmarked"],bmRemoved:["تم حذف العلامة","Bookmark removed"],
+saveBm:["حفظ علامة","Bookmark"],delBm:["حذف العلامة","Remove bookmark"],copy:["نسخ","Copy"],close:["إغلاق","Close"],copied:["تم النسخ","Copied"],bmSaved:["تم حفظ العلامة","Bookmarked"],bmRemoved:["تم حذف العلامة","Bookmark removed"],
 searchPh:["ابحث في القرآن بكلمة أو جزء آية، أو اكتب 2:255","Search by word or verse part, or type 2:255"],
 searchHint:["البحث يتجاهل التشكيل. يمكنك كتابة جذر الكلمة أيضا (مثل: رحم).","Diacritics are ignored. You can also type a root (e.g. رحم)."],
 searchText:["النص","Text"],searchMeaning:["المعنى والتفسير","Meaning & tafsir"],

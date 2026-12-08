@@ -75,6 +75,12 @@ export function readerClick(e){
   if(n){openVerse(R.s,+n.dataset.a);return true}
   return false;
 }
+/* wrap any Arabic run that carries KFGQPC marks (sukun variants, small alef,
+   annotation marks) in the bundled Amiri Quran font: device fonts drop the base
+   letter for these sequences on some phones (Q2.2 fix). */
+const QSPAN=/\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\u200A\u2060 *[\u06D6-\u06ED\u0670\u0671\u0640\u08D3-\u08FF][\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\u200A\u2060 ]*/g;
+function qwrap(t){return t.replace(QSPAN,m=>`<span class="qq">${m}</span>`)}
+
 /* ---------- tafsir block (shared by word & verse sheets) ---------- */
 export async function tafsirHtml(s,a,g,which){
   which=which||S.taf||"muy";
@@ -83,7 +89,7 @@ export async function tafsirHtml(s,a,g,which){
   else if(which==="jal"){name=T("tafJalalayn");const j=await tjal(s);body=(j[s]&&j[s][a-1])||""}
   else{name=T("tafSaadi");try{body=await tsaadi(s,a)}catch(e){body=""}}
   if(!body)body=T("noTafsir");
-  return `<div class="taf"><span class="tn">${name}</span> · ${META[s-1][1]} ${ar(a)}<br>${esc(body)}</div>`;
+  return `<div class="taf"><span class="tn">${name}</span> · ${META[s-1][1]} ${ar(a)}<br>${qwrap(esc(body))}</div>`;
 }
 function tafTabs(cur){
   const T3=[["muy","tafMuyassar"],["jal","tafJalalayn"],["saadi","tafSaadi"]];
@@ -113,13 +119,13 @@ export async function openWord(s,a,i,el){
   if(arMean)h+=`<div class="mean">${esc(arMean)}</div>`;
   h+=`<div class="mean" dir="ltr">${esc(en)||"—"}</div><div class="tr">${esc(tr)}</div><div class="chips">`;
   if(root)h+=`<span class="chip">${T("root")}: <b>${root}</b></span>`;
-  if(lem)h+=`<span class="chip">${T("lemma")}: <b>${lem}</b></span>`;
+  if(lem)h+=`<span class="chip">${T("lemma")}: <b class="qq">${esc(lem)}</b></span>`;
   if(pos&&POS[pos])h+=`<span class="chip">${POS[pos]}</span>`;
   h+=`<span class="chip">${META[s-1][1]} · ${ar(a)}</span></div><div class="btns" style="justify-content:center">`;
   h+=`<button class="btn sm ghost" id="bWav">${T("playWord")}</button>`;
   if(root)h+=`<button class="btn sm ghost" id="bRoot">${T("rootWords")}</button>`;
   h+=`</div>`;
-  if(pairs.length>1)h+=`<div class="taf"><span class="tn">${T("gharibSrc")}</span><br>${pairs.map(p=>`﴿${esc(p[0])}﴾ ${esc(p[1])}`).join("<br>")}</div>`;
+  if(pairs.length>1)h+=`<div class="taf"><span class="tn">${T("gharibSrc")}</span><br>${pairs.map(p=>`﴿<span class="qq">${esc(p[0])}</span>﴾ ${esc(p[1])}`).join("<br>")}</div>`;
   h+=`<div id="tafbox">${tafTabs(S.taf||"muy")}${await tafsirHtml(s,a,g)}</div><div id="sx"></div>`;
   openSheet(h);
   $("#bWav").onclick=()=>playWord(s,a,i+1);

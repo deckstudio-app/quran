@@ -58,7 +58,7 @@ async function viewHome(tab){
     hl.querySelectorAll(".row").forEach(r=>r.onclick=()=>location.hash="#/s/"+r.dataset.go);
   }else{
     const bm=(await idbAll("bm")).map(x=>x.k).sort((a,b)=>{const[x1,y1]=a.split(":").map(Number),[x2,y2]=b.split(":").map(Number);return x1-x2||y1-y2});
-    hl.innerHTML=bm.length?bm.map(k=>{const[s,a]=k.split(":").map(Number);return `<div class="row" data-go="${s}/${a}"><div class="num">${ar(a)}</div><div class="t"><b>${META[s-1][1]}</b><small>${esc(Q[s-1][a-1].join(" ").slice(0,60))}…</small></div></div>`}).join(""):`<div class="empty">${T("noBm")}</div>`;
+    hl.innerHTML=bm.length?bm.map(k=>{const[s,a]=k.split(":").map(Number);return `<div class="row" data-go="${s}/${a}"><div class="num">${ar(a)}</div><div class="t"><b>${META[s-1][1]}</b><small class="qq">${esc(Q[s-1][a-1].join(" ").slice(0,60))}…</small></div></div>`}).join(""):`<div class="empty">${T("noBm")}</div>`;
     hl.querySelectorAll(".row").forEach(r=>r.onclick=()=>location.hash="#/s/"+r.dataset.go);
   }
 }
