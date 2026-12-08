@@ -1,8 +1,8 @@
 // state.js - app-wide data: quran text, metadata, lazy group chunks, settings.
 import{store}from"./db.js";
-export const VERSION="Q2.2";
+export const VERSION="Q2.3";
 export const THEMES={light:["#fbf8f1","فاتح","Light"],sepia:["#f2e6cc","ورقي","Sepia"],ocean:["#1c5f94","أزرق","Blue"],rose:["#8c2f4a","وردي","Rose"],dark:["#1f2624","داكن","Dark"],black:["#000","أسود","Black"]};
-export let S=Object.assign({theme:"light",size:28,lang:"ar",taf:"muy",loc:null,method:"UmmAlQura"},store.get("settings",{}));
+export let S=Object.assign({theme:"light",size:28,lang:"ar",taf:"muy",loc:null,method:"UmmAlQura",rec:"alafasy",qfont:"amiri"},store.get("settings",{}));
 export function saveS(){store.set("settings",S)}
 export let Q=null,META=[],GR=[];
 const extra={},gcache={};
@@ -15,6 +15,28 @@ export async function tsaadi(s,a){
   const r=await fetch(`https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@v1.2.3/tafsir/ar-tafsir-as-saadi/${s}/${a}.json`);
   if(!r.ok)return"";return (await r.json()).text||"";
 }
+export const FONTS={
+ amiri:["AmiriQuran","أميري القرآن (الافتراضي)","Amiri Quran (default)","Amiri Quran, SIL OFL 1.1"],
+ schehe:["ScheherazadeNew","شهرزاد الجديد","Scheherazade New","Scheherazade New, SIL OFL 1.1 (SIL International)"],
+ noto:["NotoNaskhQ","نسخ نوتو","Noto Naskh Arabic","Noto Naskh Arabic, SIL OFL 1.1 (Google)"]
+};
+export function applyQFont(){document.documentElement.style.setProperty("--qf",`"${(FONTS[S.qfont]||FONTS.amiri)[0]}"`)}
+// reciters: everyayah.com folder names (free per-ayah recitation archive, CORS-enabled so surahs can be saved offline)
+export const RECS={
+ alafasy:["Alafasy_128kbps","مشاري العفاسي","Mishary Alafasy"],
+ husary:["Husary_128kbps","محمود خليل الحصري","Mahmoud Khalil Al-Husary"],
+ minshawi:["Minshawy_Murattal_128kbps","محمد صديق المنشاوي","Muhammad Siddiq Al-Minshawi"],
+ basit:["Abdul_Basit_Murattal_192kbps","عبد الباسط عبد الصمد","Abdul Basit Abdus-Samad"],
+ sudais:["Abdurrahmaan_As-Sudais_192kbps","عبد الرحمن السديس","Abdurrahman As-Sudais"],
+ shuraim:["Saood_ash-Shuraym_128kbps","سعود الشريم","Saud Ash-Shuraim"],
+ maher:["MaherAlMuaiqly128kbps","ماهر المعيقلي","Maher Al-Muaiqly"],
+ hudhaify:["Hudhaify_128kbps","علي الحذيفي","Ali Al-Hudhaify"],
+ ayyoub:["Muhammad_Ayyoub_128kbps","محمد أيوب","Muhammad Ayyoub"],
+ shatri:["Abu_Bakr_Ash-Shaatree_128kbps","أبو بكر الشاطري","Abu Bakr Ash-Shatri"],
+ rifai:["Hani_Rifai_192kbps","هاني الرفاعي","Hani Ar-Rifai"],
+ ghamdi:["Ghamadi_40kbps","سعد الغامدي","Saad Al-Ghamdi"],
+ ajamy:["Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net","أحمد العجمي","Ahmed Al-Ajamy"]
+};
 export const POS={N:"اسم",PN:"اسم علم",ADJ:"صفة",V:"فعل",P:"حرف",PRON:"ضمير",DEM:"اسم إشارة",REL:"اسم موصول",T:"ظرف زمان",LOC:"ظرف مكان",CONJ:"حرف عطف",NEG:"حرف نفي",COND:"أداة شرط",INTG:"أداة استفهام"};
 let GN0=[];
 export function gnStart(s){return GN0[s-1]}          // global number of (s,1)

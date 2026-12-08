@@ -4,7 +4,7 @@ import{Q,META,S,group,tjal,tgh,tsaadi,POS,gnOf,gnStart}from"./state.js";
 import{T}from"./i18n.js";
 import{$,ar,esc,norm,toast,openSheet,closeSheet,debounce,copy}from"./ui.js";
 import{idbGet,idbPut,idbDel,idbAll,bitsGet,bitsSet,s2b,b2s,bitsNew}from"./db.js";
-import{playAyah,playRange,playWord,audioStop}from"./audio.js";
+import{playAyah,playRange,playWord,audioStop,ayahUrl}from"./audio.js";
 const main=$("#main");
 export let R=null;                 // current reader state {s,g,bm:Set,hifz:bool,hidden:bool}
 let ktTimer=null,ktDirty=new Set();// khatma write coalescing
@@ -178,6 +178,6 @@ export async function openVerse(s,a){
 /* ---------- play whole surah ---------- */
 export function playSurahFrom(s,a){
   const list=[];
-  for(let x=a;x<=META[s-1][3];x++)list.push([`https://cdn.islamic.network/quran/audio/128/ar.alafasy/${gnOf(s,x)}.mp3`,`${META[s-1][1]} ${ar(x)}`]);
+  for(let x=a;x<=META[s-1][3];x++)list.push([ayahUrl(s,x),`${META[s-1][1]} ${ar(x)}`]);
   playRange(list);
 }

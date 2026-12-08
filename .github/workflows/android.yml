@@ -32,13 +32,13 @@ jobs:
         with:
           name: quran-app-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Publish release q2.2
+      - name: Publish release q2.3
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk quran-app-Q2.2.apk
-          sha256sum quran-app-Q2.2.apk | tee quran-app-Q2.2.apk.sha256
-          ls -l quran-app-Q2.2.apk
-          gh release view q2.2 >/dev/null 2>&1 || gh release create q2.2 --target "$GITHUB_SHA" --title "Q2.2 - Mushaf Almuin" --notes "Q2.2: fixes missing letters in the word-meanings box (Quranic quotes now render in the bundled Amiri Quran font everywhere) and makes the tafsir/meanings sheet closable (close button, tap outside, swipe down, Android back). Android APK (debug build). Web app: https://deckstudio-app.github.io/quran/"
-          gh release upload q2.2 quran-app-Q2.2.apk quran-app-Q2.2.apk.sha256 --clobber
-          gh release edit q2.1 --notes "SUPERSEDED by q2.2: this build drops letters in the word-meanings box on some phones and its tafsir sheet cannot be closed. Use https://github.com/${GITHUB_REPOSITORY}/releases/tag/q2.2"
+          cp android/app/build/outputs/apk/debug/app-debug.apk quran-app-Q2.3.apk
+          sha256sum quran-app-Q2.3.apk | tee quran-app-Q2.3.apk.sha256
+          ls -l quran-app-Q2.3.apk
+          gh release view q2.3 >/dev/null 2>&1 || gh release create q2.3 --target "$GITHUB_SHA" --title "Q2.3 - Mushaf Almuin" --notes "Q2.3: reciter picker (13 reciters, everyayah.com), Quran font choice (Amiri Quran, Scheherazade New, Noto Naskh Arabic), save a surah for offline listening. Android APK (debug build). Web app: https://deckstudio-app.github.io/quran/"
+          gh release upload q2.3 quran-app-Q2.3.apk quran-app-Q2.3.apk.sha256 --clobber
+          gh release edit q2.2 --notes "Previous version (rollback). Latest: https://github.com/${GITHUB_REPOSITORY}/releases/tag/q2.3"

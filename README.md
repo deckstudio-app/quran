@@ -9,7 +9,8 @@ Static, offline-capable Quran PWA. No build step: `index.html` + data files.
 - Roots/lemmas/POS: Quranic Arabic Corpus 0.4 (GPL), mustafa0x/quran-morphology.
 - Athkar: Hisn al-Muslim data from YousefAsalya/Islamic-Pro-azkar-API (MIT).
 - Hadith: Forty Hadith an-Nawawi, fawazahmed0/hadith-api (Unlicense).
-- Font: Amiri Quran (OFL).
+- Fonts: Amiri Quran, Scheherazade New, Noto Naskh Arabic (all SIL OFL 1.1).
+- Recitation: everyayah.com per-ayah audio (13 reciters), streamed; rights remain with reciters.
 This app is GPL-3.0 because it ships GPL-derived morphology data.
 
 ## Extending

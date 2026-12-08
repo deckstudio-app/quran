@@ -1,5 +1,5 @@
 // app.js - boot, router, navigation, home and settings views.
-import{Q,META,GR,S,saveS,boot,JUZ,VERSION,THEMES}from"./state.js";
+import{Q,META,GR,S,saveS,boot,JUZ,VERSION,THEMES,FONTS,RECS,applyQFont,gnOf}from"./state.js";
 import{T,LANG,setLang,applyI18nStatic}from"./i18n.js";
 import{$,ar,esc,norm,toast,closeSheet}from"./ui.js";
 import{store,migrate,idbAll}from"./db.js";
@@ -8,7 +8,7 @@ import{viewSearch}from"./search.js";
 import{viewAz,viewCat}from"./azkar.js";
 import{viewPrayer}from"./prayer.js";
 import{viewHifz}from"./hifz.js";
-import{audioStop}from"./audio.js";
+import{audioStop,playAyah,saveSurahOffline,surahSaved}from"./audio.js";
 const main=$("#main");
 let curTab="home";
 /* ---------- router ---------- */
@@ -67,6 +67,11 @@ function viewSet(){
   $("#title").textContent=T("navSet");
   let h=`<div class="pad set"><label>${T("theme")}</label><div class="sw">`+Object.entries(THEMES).map(([k,v])=>`<button data-th="${k}" title="${S.lang==="en"?v[2]:v[1]}" class="${S.theme===k?"on":""}" style="background:${v[0]}"></button>`).join("")+`</div><div class="muted" style="margin-top:6px">${Object.values(THEMES).map(v=>S.lang==="en"?v[2]:v[1]).join(" · ")}</div>`;
   h+=`<label>${T("fontSize")}</label><input type="range" id="fs" min="20" max="48" value="${S.size}" style="width:100%"><div class="prev q" id="pv" style="font-size:${S.size}px">${T("bismillah")}</div>`;
+  const en=S.lang==="en",SAMPLE="بِسۡمِ ٱللَّهِ ٱلرَّحۡمَـٰنِ ٱلرَّحِيمِ";
+  h+=`<label>${en?"Quran font":"نوع خط المصحف"}</label><div id="fontl">`+Object.entries(FONTS).map(([k,v])=>`<div class="card fopt ${S.qfont===k?"sel":""}" data-f="${k}"><div style="font-family:'${v[0]}',serif;font-size:26px;text-align:center;line-height:2.2">${SAMPLE}</div><small class="muted">${en?v[2]:v[1]} · ${v[3]}</small></div>`).join("")+`</div>`;
+  h+=`<label>${en?"Reciter (sheikh)":"القارئ (الشيخ)"}</label><div id="recl">`+Object.entries(RECS).map(([k,v])=>`<div class="card ropt ${S.rec===k?"sel":""}" data-r="${k}"><span style="flex:1">${en?v[2]:v[1]}</span><button class="btn sm ghost" data-pv="${k}">▶</button></div>`).join("")+`</div>
+  <div class="muted" style="margin-top:6px">${en?"Tap a name to choose. ▶ plays a sample (Al-Fatiha 1:2).":"اضغط على الاسم للاختيار. زر ▶ يسمعك عينة (الفاتحة ٢)."}</div>
+  <label>${en?"Save a surah for offline listening":"حفظ سورة للاستماع بدون إنترنت"}</label><div style="display:flex;gap:8px"><select id="offs" style="flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit">`+META.map((m,i)=>`<option value="${i+1}">${i+1}. ${m[1]}</option>`).join("")+`</select><button class="btn" id="offb">${en?"Save":"حفظ"}</button></div><div class="muted" id="offst" style="margin-top:6px"></div>`;
   h+=`<label>${T("lang")}</label><div class="seg" style="max-width:260px"><button data-l="ar" class="${LANG==="ar"?"on":""}">العربية</button><button data-l="en" class="${LANG==="en"?"on":""}">English</button></div>`;
   h+=`<div class="sep"></div><b>${T("about")}</b><div class="card muted" style="line-height:2;margin-top:8px">${T("version")} <b style="color:var(--accent)">${VERSION}</b><br>
   <b>${T("sourcesT")}</b><br>
@@ -77,11 +82,11 @@ function viewSet(){
   • ${S.lang==="en"?"Arabic word meanings: Al-Muyassar fi Gharib al-Quran, King Fahd Complex (non-commercial)":"معاني الكلمات بالعربية: الميسر في غريب القرآن، مجمع الملك فهد (غير تجاري)"}<br>
   • ${S.lang==="en"?"English word meanings: Quran.com word-by-word":"معاني الكلمات بالإنجليزية: Quran.com word-by-word"}<br>
   • ${S.lang==="en"?"Roots & morphology: Quranic Arabic Corpus (GPL)":"الجذور والصرف: Quranic Arabic Corpus (GPL)"}<br>
-  • ${S.lang==="en"?"Recitation: Mishary Alafasy, everyayah.com / Islamic Network CDN":"التلاوة: مشاري العفاسي، everyayah.com / Islamic Network"}<br>
+  • ${S.lang==="en"?"Recitation: free per-ayah audio from everyayah.com (reciters listed in Settings; rights remain with the reciters, streamed not redistributed)":"التلاوة: تسجيلات الآيات المجانية من everyayah.com (القرّاء في الإعدادات، والحقوق لأصحابها، تُبثّ ولا يعاد توزيعها)"}<br>
   • ${S.lang==="en"?"Athkar: Hisn al-Muslim (MIT data)":"الأذكار: حصن المسلم (بيانات MIT)"}<br>
   • ${S.lang==="en"?"Hadith: Nawawi 40 (Unlicense)":"الأحاديث: الأربعون النووية (Unlicense)"}<br>
   • ${S.lang==="en"?"Prayer times: adhan library (MIT, Batoul Apps), computed offline":"مواقيت الصلاة: مكتبة adhan (MIT)، حساب محلي دون إنترنت"}<br>
-  • ${S.lang==="en"?"Font: Amiri Quran (OFL)":"الخط: Amiri Quran (OFL)"}<br>
+  • ${S.lang==="en"?"Fonts: Amiri Quran, Scheherazade New, Noto Naskh Arabic (all SIL OFL 1.1, bundled)":"الخطوط: أميري القرآن وشهرزاد الجديد ونسخ نوتو (كلها SIL OFL 1.1، مضمّنة)"}<br>
   <b>${T("verifyT")}</b><br>
   ${S.lang==="en"?"The Quranic text was verified verse-by-verse (6236 verses) against the Quran.com Uthmani text.":"تمت مطابقة نص القرآن آية بآية (6236 آية) مع النص العثماني من Quran.com."}<br>
   <b>${T("limitsT")}</b><br>
@@ -91,6 +96,12 @@ function viewSet(){
   main.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{S.theme=b.dataset.th;saveS();applyTheme();viewSet()});
   $("#fs").oninput=e=>{S.size=+e.target.value;saveS();$("#pv").style.fontSize=S.size+"px"};
   main.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{S.lang=b.dataset.l;saveS();setLang(S.lang);applyLang();viewSet()});
+  main.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{S.qfont=b.dataset.f;saveS();applyQFont();main.querySelectorAll("[data-f]").forEach(x=>x.classList.toggle("sel",x===b))});
+  main.querySelectorAll("[data-r]").forEach(b=>b.onclick=e=>{if(e.target.closest("[data-pv]"))return;S.rec=b.dataset.r;saveS();audioStop();main.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("sel",x===b));updOff()});
+  main.querySelectorAll("[data-pv]").forEach(b=>b.onclick=e=>{e.stopPropagation();const o=S.rec;S.rec=b.dataset.pv;playAyah(gnOf(1,2),RECS[b.dataset.pv][S.lang==="en"?2:1]);S.rec=o});
+  const updOff=async()=>{const s=+$("#offs").value,[k,n]=await surahSaved(s,S.rec);$("#offst").textContent=en?`${k}/${n} verses saved for ${RECS[S.rec][2]}`:`المحفوظ ${k} من ${n} آية بصوت ${RECS[S.rec][1]}`};
+  $("#offs").onchange=updOff;updOff();
+  $("#offb").onclick=async()=>{const s=+$("#offs").value,btn=$("#offb");btn.disabled=true;const r=await saveSurahOffline(s,S.rec,(k,n)=>{$("#offst").textContent=`${k}/${n}…`});btn.disabled=false;await updOff();if(r.fail)$("#offst").textContent+=en?" (stopped: check internet)":" (توقف: تأكد من الإنترنت)"};
   $("#upd").onclick=async()=>{try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.reload()};
 }
 /* ---------- theme & language ---------- */
@@ -98,7 +109,7 @@ export function applyTheme(){document.documentElement.dataset.theme=S.theme;cons
 function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==="en"?"ltr":"rtl";applyI18nStatic()}
 /* ---------- boot ---------- */
 (async function(){
-  setLang(S.lang||"ar");applyLang();applyTheme();
+  setLang(S.lang||"ar");applyLang();applyTheme();applyQFont();
   try{await boot()}catch(e){main.innerHTML=`<div class="empty">${T("loadErr")}<br><br><button class="btn" onclick="location.reload()">${T("retry")}</button></div>`;return}
   await migrate();
   route();
