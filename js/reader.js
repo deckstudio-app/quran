@@ -3,7 +3,7 @@
 import{Q,META,S,group,tjal,tgh,tsaadi,POS,gnOf,gnStart}from"./state.js";
 import{T}from"./i18n.js";
 import{$,ar,esc,norm,toast,openSheet,closeSheet,debounce,copy}from"./ui.js";
-import{idbGet,idbPut,idbDel,idbAll,bitsGet,bitsSet,s2b,b2s,bitsNew}from"./db.js";
+import{idbGet,idbPut,idbDel,idbAll,bitsGet,bitsSet,s2b,b2s,bitsNew,markReadDay}from"./db.js";
 import{playAyah,playRange,playWord,audioStop,ayahUrl}from"./audio.js";
 const main=$("#main");
 export let R=null;                 // current reader state {s,g,bm:Set,hifz:bool,hidden:bool}
@@ -53,7 +53,7 @@ async function flushKhatma(){
   const row=(await idbGet("khatma",s))||{s,bits:""};
   const b=s2b(row.bits,R.total);let ch=false;
   for(const a of list){if(!bitsGet(b,a-1)){bitsSet(b,a-1);ch=true}}
-  if(ch){row.bits=b2s(b);await idbPut("khatma",row)}
+  if(ch){row.bits=b2s(b);await idbPut("khatma",row);markReadDay()}
 }
 /* ---------- hifz mode ---------- */
 function toggleHifz(){R.hifz=!R.hifz;$("#hifzT").classList.toggle("on",R.hifz);$("#hideT").style.display=R.hifz?"":"none";

@@ -32,13 +32,13 @@ jobs:
         with:
           name: quran-app-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Publish release q2.3
+      - name: Publish release q2.4
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk quran-app-Q2.3.apk
-          sha256sum quran-app-Q2.3.apk | tee quran-app-Q2.3.apk.sha256
-          ls -l quran-app-Q2.3.apk
-          gh release view q2.3 >/dev/null 2>&1 || gh release create q2.3 --target "$GITHUB_SHA" --title "Q2.3 - Mushaf Almuin" --notes "Q2.3: reciter picker (13 reciters, everyayah.com), Quran font choice (Amiri Quran, Scheherazade New, Noto Naskh Arabic), save a surah for offline listening. Android APK (debug build). Web app: https://deckstudio-app.github.io/quran/"
-          gh release upload q2.3 quran-app-Q2.3.apk quran-app-Q2.3.apk.sha256 --clobber
-          gh release edit q2.2 --notes "Previous version (rollback). Latest: https://github.com/${GITHUB_REPOSITORY}/releases/tag/q2.3"
+          cp android/app/build/outputs/apk/debug/app-debug.apk quran-app-Q2.4.apk
+          sha256sum quran-app-Q2.4.apk | tee quran-app-Q2.4.apk.sha256
+          ls -l quran-app-Q2.4.apk
+          gh release view q2.4 >/dev/null 2>&1 || gh release create q2.4 --target "$GITHUB_SHA" --title "Q2.4 - Mushaf Almuin" --notes "Q2.4: athkar audio - voice picker (Hamad Al-Durayhim dhikr-by-dhikr for every chapter; full morning/evening recordings by Alafasy, Fares Abbad, Muhammad Jibreel; device voice), play-all with repeat counts and prev/next, save chapter audio offline; tasbih counter. Android APK (debug build). Web app: https://deckstudio-app.github.io/quran/"
+          gh release upload q2.4 quran-app-Q2.4.apk quran-app-Q2.4.apk.sha256 --clobber
+          gh release edit q2.3 --notes "Previous version (rollback). Latest: https://github.com/${GITHUB_REPOSITORY}/releases/tag/q2.4"

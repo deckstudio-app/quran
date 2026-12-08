@@ -64,6 +64,16 @@ verifyT:["التحقق من النص","Text verification"],
 shareT:["مشاركة","Share"],
 settingsSaved:["تم الحفظ","Saved"],
 audioBy:["التلاوة: مشاري العفاسي","Recitation: Mishary Alafasy"],
+azListen:["الاستماع للأذكار","Listen to athkar"],
+mAthkarFull:["أذكار الصباح كاملة","Full morning athkar"],eAthkarFull:["أذكار المساء كاملة","Full evening athkar"],
+playAll:["تشغيل الكل","Play all"],saveAzAudio:["حفظ الصوت بدون إنترنت","Save audio offline"],
+azVoiceT:["صوت الأذكار","Athkar voice"],
+tasbih:["السبحة","Tasbih"],tasbihSub:["عدّاد التسبيح بالضغط","Tap-to-count dhikr counter"],
+targetDone:["ما شاء الله، بلغت الهدف","MashaAllah, target reached"],
+speedT:["سرعة التشغيل","Playback speed"],minutes:["دقيقة","min"],
+sleepSet:["مؤقت النوم: يتوقف التشغيل بعد","Sleep timer: playback stops in"],sleepOff:["مؤقت النوم متوقف","Sleep timer off"],timerDone:["انتهى مؤقت النوم، توقف التشغيل","Sleep timer ended, playback stopped"],
+verseOfDay:["آية اليوم","Verse of the day"],
+streakDays:["أيام متتالية من القراءة","day reading streak"],
 };
 export function T(k){const v=D[k];return v?(LANG==="en"?v[1]:v[0]):k}
 export function applyI18nStatic(){document.querySelectorAll("[data-i]").forEach(e=>{e.textContent=T(e.dataset.i);e.style.fontStyle="normal"})}

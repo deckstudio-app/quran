@@ -27,6 +27,19 @@ export async function idbGet(st,k){const s=await tx(st,"readonly");return new Pr
 export async function idbPut(st,v){const s=await tx(st,"readwrite");return new Promise((res,rej)=>{const r=s.put(v);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
 export async function idbDel(st,k){const s=await tx(st,"readwrite");return new Promise((res,rej)=>{const r=s.delete(k);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
 export async function idbAll(st){const s=await tx(st,"readonly");return new Promise((res,rej)=>{const r=s.getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>rej(r.error)})}
+// reading-day streak (local only)
+const dkey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+export function markReadDay(){
+  const k=dkey(new Date()),arr=store.get("readdays",[]);
+  if(arr[arr.length-1]!==k){arr.push(k);if(arr.length>400)arr.splice(0,arr.length-400);store.set("readdays",arr)}
+}
+export function readStreak(){
+  const arr=store.get("readdays",[]);if(!arr.length)return 0;
+  const set=new Set(arr);let n=0;const d=new Date();
+  if(!set.has(dkey(d)))d.setDate(d.getDate()-1);
+  while(set.has(dkey(d))){n++;d.setDate(d.getDate()-1)}
+  return n;
+}
 // bitmap helpers: bits stored as base64 of a Uint8Array, bit a-1 = ayah a
 export function bitsNew(n){return new Uint8Array(Math.ceil(n/8))}
 export function bitsGet(b,i){return (b[i>>3]>>(i&7))&1}

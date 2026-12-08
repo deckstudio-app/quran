@@ -1,14 +1,15 @@
 // app.js - boot, router, navigation, home and settings views.
-import{Q,META,GR,S,saveS,boot,JUZ,VERSION,THEMES,FONTS,RECS,applyQFont,gnOf}from"./state.js";
+import{Q,META,GR,S,saveS,boot,JUZ,VERSION,THEMES,FONTS,RECS,AZVOICES,applyQFont,gnOf}from"./state.js";
 import{T,LANG,setLang,applyI18nStatic}from"./i18n.js";
 import{$,ar,esc,norm,toast,closeSheet}from"./ui.js";
-import{store,migrate,idbAll}from"./db.js";
+import{store,migrate,idbAll,readStreak}from"./db.js";
 import{viewSurah,readerClick,R,setR}from"./reader.js";
 import{viewSearch}from"./search.js";
 import{viewAz,viewCat}from"./azkar.js";
+import{viewTasbih}from"./tasbih.js";
 import{viewPrayer}from"./prayer.js";
 import{viewHifz}from"./hifz.js";
-import{audioStop,playAyah,saveSurahOffline,surahSaved}from"./audio.js";
+import{audioStop,playAyah,playAdhkar,azUrl,saveSurahOffline,surahSaved}from"./audio.js";
 const main=$("#main");
 let curTab="home";
 /* ---------- router ---------- */
@@ -17,15 +18,16 @@ async function route(){
   $("#hplay").style.display="none";
   const p=(location.hash||"#/").slice(2).split("/");
   const t=p[0]||"home";
-  let tab=t;if(t==="s")tab="home";if(t==="c")tab="az";
+  let tab=t;if(t==="s")tab="home";if(t==="c"||t==="tasbih")tab="az";
   curTab=tab;
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
-  $("#back").style.display=(t==="s"||t==="c")?"":"none";
+  $("#back").style.display=(t==="s"||t==="c"||t==="tasbih")?"":"none";
   try{
     if(t==="s")await viewSurah(+p[1],+p[2]||1);
     else if(t==="search")viewSearch(decodeURIComponent(p[1]||""));
     else if(t==="az")viewAz(p[1]||"adhkar");
     else if(t==="c")await viewCat(+p[1]);
+    else if(t==="tasbih")viewTasbih();
     else if(t==="prayer")viewPrayer();
     else if(t==="hifz")await viewHifz(p[1]||"hifz");
     else if(t==="set")viewSet();
@@ -43,9 +45,16 @@ async function viewHome(tab){
   const last=store.get("last",null);
   let h='<div class="pad">';
   if(last){const m=META[last[0]-1];h+=`<div class="row cont" data-go="${last[0]}/${last[1]}"><div style="flex:1"><small>${T("contRead")}</small><br><b>${S.lang==="en"?"Surah ":"سورة "}${m[1]}</b> <small>${T("ayah")} ${ar(last[1])}</small></div><span style="font-size:20px">‹</span></div>`}
+  const doy=Math.floor((Date.now()-new Date(new Date().getFullYear(),0,0).getTime())/864e5);
+  const vdgn=doy%6236+1;
+  let vds=114,vda=6;{let acc=0;for(let i=0;i<META.length;i++){if(vdgn<=acc+META[i][3]){vds=i+1;vda=vdgn-acc;break}acc+=META[i][3]}}
+  const vdw=Q[vds-1][vda-1];const vtxt=vdw.length>22?vdw.slice(0,22).join(" ")+" …":vdw.join(" ");
+  const streak=readStreak();
+  h+=`<div class="card" id="vday" style="cursor:pointer"><div style="display:flex;justify-content:space-between;align-items:center"><small class="muted">${T("verseOfDay")}</small>${streak?`<small class="muted">🔥 ${ar(streak)} ${T("streakDays")}</small>`:""}</div><div class="q" style="font-size:20px;line-height:2.2;margin:4px 0">${esc(vtxt)}</div><div class="muted">﴿${META[vds-1][1]}: ${ar(vda)}﴾</div></div>`;
   h+=`<div class="seg"><button data-k="surah" class="${tab==="surah"?"on":""}">${T("surahs")}</button><button data-k="juz" class="${tab==="juz"?"on":""}">${T("juz")}</button><button data-k="bm" class="${tab==="bm"?"on":""}">${T("bookmarks")}</button></div><div id="hl"></div></div>`;
   main.innerHTML=h;
   const cg=main.querySelector("[data-go]");if(cg)cg.onclick=()=>location.hash=`#/s/${cg.dataset.go}`;
+  const vd=main.querySelector("#vday");if(vd)vd.onclick=()=>location.hash=`#/s/${vds}/${vda}`;
   main.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>location.hash="#/home/"+b.dataset.k);
   const hl=$("#hl");
   if(tab==="surah"){
@@ -72,6 +81,8 @@ function viewSet(){
   h+=`<label>${en?"Reciter (sheikh)":"القارئ (الشيخ)"}</label><div id="recl">`+Object.entries(RECS).map(([k,v])=>`<div class="card ropt ${S.rec===k?"sel":""}" data-r="${k}"><span style="flex:1">${en?v[2]:v[1]}</span><button class="btn sm ghost" data-pv="${k}">▶</button></div>`).join("")+`</div>
   <div class="muted" style="margin-top:6px">${en?"Tap a name to choose. ▶ plays a sample (Al-Fatiha 1:2).":"اضغط على الاسم للاختيار. زر ▶ يسمعك عينة (الفاتحة ٢)."}</div>
   <label>${en?"Save a surah for offline listening":"حفظ سورة للاستماع بدون إنترنت"}</label><div style="display:flex;gap:8px"><select id="offs" style="flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit">`+META.map((m,i)=>`<option value="${i+1}">${i+1}. ${m[1]}</option>`).join("")+`</select><button class="btn" id="offb">${en?"Save":"حفظ"}</button></div><div class="muted" id="offst" style="margin-top:6px"></div>`;
+  h+=`<label>${T("azVoiceT")}</label><div id="azvl">`+Object.entries(AZVOICES).map(([k,v])=>`<div class="card ropt ${S.azvoice===k?"sel":""}" data-v="${k}"><span style="flex:1">${en?v.en:v.ar}<br><small class="muted">${en?v.noteEn:v.noteAr}</small></span><button class="btn sm ghost" data-azpv="${k}">▶</button></div>`).join("")+`</div>
+  <div class="muted" style="margin-top:6px">${en?"Tap a name to choose. ▶ plays a sample. Full recordings cover the morning and evening sets; every other chapter plays dhikr by dhikr.":"اضغط على الاسم للاختيار. زر ▶ يسمعك عينة. التسجيلات الكاملة لأذكار الصباح والمساء فقط؛ بقية الفصول تُشغَّل ذكرًا ذكرًا."}</div>`;
   h+=`<label>${T("lang")}</label><div class="seg" style="max-width:260px"><button data-l="ar" class="${LANG==="ar"?"on":""}">العربية</button><button data-l="en" class="${LANG==="en"?"on":""}">English</button></div>`;
   h+=`<div class="sep"></div><b>${T("about")}</b><div class="card muted" style="line-height:2;margin-top:8px">${T("version")} <b style="color:var(--accent)">${VERSION}</b><br>
   <b>${T("sourcesT")}</b><br>
@@ -84,6 +95,8 @@ function viewSet(){
   • ${S.lang==="en"?"Roots & morphology: Quranic Arabic Corpus (GPL)":"الجذور والصرف: Quranic Arabic Corpus (GPL)"}<br>
   • ${S.lang==="en"?"Recitation: free per-ayah audio from everyayah.com (reciters listed in Settings; rights remain with the reciters, streamed not redistributed)":"التلاوة: تسجيلات الآيات المجانية من everyayah.com (القرّاء في الإعدادات، والحقوق لأصحابها، تُبثّ ولا يعاد توزيعها)"}<br>
   • ${S.lang==="en"?"Athkar: Hisn al-Muslim (MIT data)":"الأذكار: حصن المسلم (بيانات MIT)"}<br>
+  • ${S.lang==="en"?"Athkar audio, dhikr by dhikr: Hamad Al-Durayhim, hisnmuslim.com (streamed, rights with the reader)":"صوت الأذكار ذكرًا ذكرًا: حمد الدريهم، موقع hisnmuslim.com (يُبثّ والحقوق لصاحبها)"}<br>
+  • ${S.lang==="en"?"Full morning/evening athkar recordings: Alafasy, Fares Abbad, Muhammad Jibreel, via a public archive.org upload (TvQuran); streamed, rights remain with the reciters":"تسجيلات أذكار الصباح والمساء الكاملة: العفاسي وفارس عباد ومحمد جبريل، عبر رفع عام على archive.org (TvQuran)؛ تُبثّ والحقوق للقراء"}<br>
   • ${S.lang==="en"?"Hadith: Nawawi 40 (Unlicense)":"الأحاديث: الأربعون النووية (Unlicense)"}<br>
   • ${S.lang==="en"?"Prayer times: adhan library (MIT, Batoul Apps), computed offline":"مواقيت الصلاة: مكتبة adhan (MIT)، حساب محلي دون إنترنت"}<br>
   • ${S.lang==="en"?"Fonts: Amiri Quran, Scheherazade New, Noto Naskh Arabic (all SIL OFL 1.1, bundled)":"الخطوط: أميري القرآن وشهرزاد الجديد ونسخ نوتو (كلها SIL OFL 1.1، مضمّنة)"}<br>
@@ -99,6 +112,11 @@ function viewSet(){
   main.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{S.qfont=b.dataset.f;saveS();applyQFont();main.querySelectorAll("[data-f]").forEach(x=>x.classList.toggle("sel",x===b))});
   main.querySelectorAll("[data-r]").forEach(b=>b.onclick=e=>{if(e.target.closest("[data-pv]"))return;S.rec=b.dataset.r;saveS();audioStop();main.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("sel",x===b));updOff()});
   main.querySelectorAll("[data-pv]").forEach(b=>b.onclick=e=>{e.stopPropagation();const o=S.rec;S.rec=b.dataset.pv;playAyah(gnOf(1,2),RECS[b.dataset.pv][S.lang==="en"?2:1]);S.rec=o});
+  main.querySelectorAll("[data-v]").forEach(b=>b.onclick=e=>{if(e.target.closest("[data-azpv]"))return;S.azvoice=b.dataset.v;saveS();audioStop();main.querySelectorAll("[data-v]").forEach(x=>x.classList.toggle("sel",x===b))});
+  main.querySelectorAll("[data-azpv]").forEach(b=>b.onclick=e=>{e.stopPropagation();const v=AZVOICES[b.dataset.azpv],nm=S.lang==="en"?v.en:v.ar;
+    if(v.kind==="full")playAdhkar([[v.m,nm+" · "+T("mAthkarFull"),1]]);
+    else if(v.kind==="tts")playAdhkar([["tts:سُبْحَانَ اللَّهِ وَبِحَمْدِهِ سُبْحَانَ اللَّهِ الْعَظِيمِ",nm,1]]);
+    else playAdhkar([[azUrl("75"),nm+" · "+T("listen"),1]])});
   const updOff=async()=>{const s=+$("#offs").value,[k,n]=await surahSaved(s,S.rec);$("#offst").textContent=en?`${k}/${n} verses saved for ${RECS[S.rec][2]}`:`المحفوظ ${k} من ${n} آية بصوت ${RECS[S.rec][1]}`};
   $("#offs").onchange=updOff;updOff();
   $("#offb").onclick=async()=>{const s=+$("#offs").value,btn=$("#offb");btn.disabled=true;const r=await saveSurahOffline(s,S.rec,(k,n)=>{$("#offst").textContent=`${k}/${n}…`});btn.disabled=false;await updOff();if(r.fail)$("#offst").textContent+=en?" (stopped: check internet)":" (توقف: تأكد من الإنترنت)"};
