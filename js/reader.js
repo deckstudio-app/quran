@@ -78,7 +78,7 @@ export function readerClick(e){
 /* wrap any Arabic run that carries KFGQPC marks (sukun variants, small alef,
    annotation marks) in the bundled Amiri Quran font: device fonts drop the base
    letter for these sequences on some phones (Q2.2 fix). */
-const QSPAN=/\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\u200A\u2060 *[\u06D6-\u06ED\u0670\u0671\u0640\u08D3-\u08FF][\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\u200A\u2060 ]*/g;
+const QSPAN=/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\u200A\u2060 ]*[\u06D6-\u06ED\u0670\u0671\u0640\u08D3-\u08FF][\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\u200A\u2060 ]*/g;
 function qwrap(t){return t.replace(QSPAN,m=>`<span class="qq">${m}</span>`)}
 
 /* ---------- tafsir block (shared by word & verse sheets) ---------- */
