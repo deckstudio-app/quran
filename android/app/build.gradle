@@ -7,8 +7,8 @@ android {
         applicationId "app.deckstudio.quran"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 4
-        versionName "2.3"
+        versionCode (project.findProperty("vc") ?: "7").toInteger()
+        versionName (project.findProperty("vn") ?: "2.7")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,7 +16,21 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Q2.7: one stable signing key (from CI secrets) so every APK updates the previous one in place.
+    signingConfigs {
+        stable {
+            if (System.getenv("KS_FILE")) {
+                storeFile file(System.getenv("KS_FILE"))
+                storePassword System.getenv("KS_PASS")
+                keyAlias System.getenv("KS_ALIAS")
+                keyPassword System.getenv("KEY_PASS")
+            }
+        }
+    }
     buildTypes {
+        debug {
+            if (System.getenv("KS_FILE")) { signingConfig signingConfigs.stable }
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

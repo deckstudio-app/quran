@@ -5,6 +5,7 @@ import{$,ar,esc,norm,toast,closeSheet}from"./ui.js";
 import{store,migrate,idbAll,readStreak}from"./db.js";
 import{applyAdhan,cfg as adnCfg}from"./notify.js";
 import{notesList,hijri,hijriStr,ramadanInfo}from"./extras.js";
+import{settingsBlock,bindSettings,bannerHtml,bindBanner}from"./backup.js";
 import{viewSurah,readerClick,R,setR}from"./reader.js";
 import{viewSearch}from"./search.js";
 import{viewAz,viewCat}from"./azkar.js";
@@ -52,11 +53,13 @@ async function viewHome(tab){
   let vds=114,vda=6;{let acc=0;for(let i=0;i<META.length;i++){if(vdgn<=acc+META[i][3]){vds=i+1;vda=vdgn-acc;break}acc+=META[i][3]}}
   const vdw=Q[vds-1][vda-1];const vtxt=vdw.length>22?vdw.slice(0,22).join(" ")+" …":vdw.join(" ");
   const streak=readStreak();
+  h+=await bannerHtml();
   const hj=hijri(new Date()),rmi=ramadanInfo();
   if(hj)h+=`<div class="card" id="hday" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${hijriStr(hj)}</b><small class="muted">${rmi?(rmi.inRamadan?`${T("ramadanDay")} ${ar(rmi.day)}`:`🌙 ${T("ramadanIn")} ${ar(rmi.days)} ${T("daysT")}`):""}</small></div>`;
   h+=`<div class="card" id="vday" style="cursor:pointer"><div style="display:flex;justify-content:space-between;align-items:center"><small class="muted">${T("verseOfDay")}</small>${streak?`<small class="muted">🔥 ${ar(streak)} ${T("streakDays")}</small>`:""}</div><div class="q" style="font-size:20px;line-height:2.2;margin:4px 0">${esc(vtxt)}</div><div class="muted">﴿${META[vds-1][1]}: ${ar(vda)}﴾</div></div>`;
   h+=`<div class="seg"><button data-k="surah" class="${tab==="surah"?"on":""}">${T("surahs")}</button><button data-k="juz" class="${tab==="juz"?"on":""}">${T("juz")}</button><button data-k="bm" class="${tab==="bm"?"on":""}">${T("bookmarks")}</button><button data-k="notes" class="${tab==="notes"?"on":""}">${T("notes")}</button></div><div id="hl"></div></div>`;
   main.innerHTML=h;
+  bindBanner(main);
   const cg=main.querySelector("[data-go]");if(cg)cg.onclick=()=>location.hash=`#/s/${cg.dataset.go}`;
   const hd=main.querySelector("#hday");if(hd)hd.onclick=()=>location.hash="#/prayer";
   const vd=main.querySelector("#vday");if(vd)vd.onclick=()=>location.hash=`#/s/${vds}/${vda}`;
@@ -92,6 +95,7 @@ function viewSet(){
   h+=`<label>${T("azVoiceT")}</label><div id="azvl">`+Object.entries(AZVOICES).map(([k,v])=>`<div class="card ropt ${S.azvoice===k?"sel":""}" data-v="${k}"><span style="flex:1">${en?v.en:v.ar}<br><small class="muted">${en?v.noteEn:v.noteAr}</small></span><button class="btn sm ghost" data-azpv="${k}">▶</button></div>`).join("")+`</div>
   <div class="muted" style="margin-top:6px">${en?"Tap a name to choose. ▶ plays a sample. Full recordings cover the morning and evening sets; every other chapter plays dhikr by dhikr.":"اضغط على الاسم للاختيار. زر ▶ يسمعك عينة. التسجيلات الكاملة لأذكار الصباح والمساء فقط؛ بقية الفصول تُشغَّل ذكرًا ذكرًا."}</div>`;
   h+=`<label>${T("trT")}</label><div id="trl">`+Object.entries(TRS).map(([k,v])=>`<div class="card ropt ${S.tr===k?"sel":""}" data-tr="${k}"><span style="flex:1">${k==="off"?T("trOff"):`${v[0]}<br><small class="muted">${v[3]}</small>`}</span></div>`).join("")+`</div><div class="muted" style="margin-top:6px">${T("trHint")}</div>`;
+  h+=settingsBlock();
   h+=`<label>${T("lang")}</label><div class="seg" style="max-width:260px"><button data-l="ar" class="${LANG==="ar"?"on":""}">العربية</button><button data-l="en" class="${LANG==="en"?"on":""}">English</button></div>`;
   h+=`<div class="sep"></div><b>${T("about")}</b><div class="card muted" style="line-height:2;margin-top:8px">${T("version")} <b style="color:var(--accent)">${VERSION}</b><br>
   <b>${T("sourcesT")}</b><br>
@@ -118,6 +122,7 @@ function viewSet(){
   ${S.lang==="en"?"Audio and As-Saadi tafsir need internet the first time. This app is an aid, not a replacement for a printed mushaf or a scholar.":"الصوت وتفسير السعدي يحتاجان إنترنت أول مرة. هذا التطبيق وسيلة مساعدة وليس بديلا عن مصحف مطبوع أو عالم."}
   </div><div class="btns"><button class="btn ghost" id="upd">${T("updApp")}</button></div></div>`;
   main.innerHTML=h;
+  bindSettings();
   main.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{S.theme=b.dataset.th;saveS();applyTheme();viewSet()});
   $("#fs").oninput=e=>{S.size=+e.target.value;saveS();$("#pv").style.fontSize=S.size+"px"};
   main.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{S.lang=b.dataset.l;saveS();setLang(S.lang);applyLang();viewSet()});
@@ -153,7 +158,7 @@ function viewSet(){
     toast(r.quota?T("fullDlQuota"):(r.done>=r.total?T("fullDlDone"):T("fullDlPartial")));await updFull();
   };
   $("#offb").onclick=async()=>{const s=+$("#offs").value,btn=$("#offb");btn.disabled=true;const r=await saveSurahOffline(s,S.rec,(k,n)=>{$("#offst").textContent=`${k}/${n}…`});btn.disabled=false;await updOff();if(r.fail)$("#offst").textContent+=en?" (stopped: check internet)":" (توقف: تأكد من الإنترنت)"};
-  $("#upd").onclick=async()=>{try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.reload()};
+  $("#upd").onclick=async()=>{if(!confirm(T("bkUpdWarn")))return;try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.reload()};
 }
 /* ---------- theme & language ---------- */
 export function applyTheme(){document.documentElement.dataset.theme=S.theme;const m=document.querySelector('meta[name=theme-color]');m.content=getComputedStyle(document.documentElement).getPropertyValue("--head").trim()||"#0f5c4a"}
