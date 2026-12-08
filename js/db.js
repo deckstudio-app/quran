@@ -10,13 +10,15 @@ let dbp=null;
 function db(){
   if(dbp)return dbp;
   dbp=new Promise((res,rej)=>{
-    const r=indexedDB.open("mushaf-almuin",1);
+    const r=indexedDB.open("mushaf-almuin",2);
     r.onupgradeneeded=()=>{
       const d=r.result;
-      d.createObjectStore("bm",{keyPath:"k"});        // k="s:a"
-      d.createObjectStore("khatma",{keyPath:"s"});    // {s, bits:string base64 bitmap of read ayahs}
-      d.createObjectStore("hifz",{keyPath:"k"});      // k="s:a" {k,ivl,due,reps,added}
-      d.createObjectStore("meta",{keyPath:"k"});      // misc: khatma start, etc
+      const mk=(n,o)=>{if(!d.objectStoreNames.contains(n))d.createObjectStore(n,o)};
+      mk("bm",{keyPath:"k"});        // k="s:a"
+      mk("khatma",{keyPath:"s"});    // {s, bits:string base64 bitmap of read ayahs}
+      mk("hifz",{keyPath:"k"});      // k="s:a" {k,ivl,due,reps,added}
+      mk("meta",{keyPath:"k"});      // misc: khatma start, etc
+      mk("notes",{keyPath:"k"});     // Q2.5: k="s:a" {k,text,ts} personal verse notes (local only)
     };
     r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
   });

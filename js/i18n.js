@@ -74,6 +74,14 @@ speedT:["سرعة التشغيل","Playback speed"],minutes:["دقيقة","min"]
 sleepSet:["مؤقت النوم: يتوقف التشغيل بعد","Sleep timer: playback stops in"],sleepOff:["مؤقت النوم متوقف","Sleep timer off"],timerDone:["انتهى مؤقت النوم، توقف التشغيل","Sleep timer ended, playback stopped"],
 verseOfDay:["آية اليوم","Verse of the day"],
 streakDays:["أيام متتالية من القراءة","day reading streak"],
+trT:["الترجمة","Translation"],trOff:["بدون ترجمة","No translation"],trFail:["تعذر تحميل الترجمة، تحتاج إنترنت أول مرة","Could not load the translation (needs internet the first time)"],trSrc:["ترجمات من مشروع تنزيل tanzil.net (للاستخدام غير التجاري، دون تعديل، مع نسب النص لأصحابه)","Translations from the Tanzil project tanzil.net (non-commercial, unmodified, attributed)"],
+trHint:["تظهر تحت كل آية. تُحمَّل مرة واحدة وتعمل بدون إنترنت بعدها.","Shown under each verse. Downloaded once, then works offline."],
+noteT:["ملاحظتي","My note"],notePh:["اكتب ملاحظتك على هذه الآية (تبقى على جهازك فقط)","Write your note on this verse (stays on your device only)"],note:["ملاحظة","Note"],save:["حفظ","Save"],delete:["حذف","Delete"],noteSaved:["تم حفظ الملاحظة","Note saved"],noteDeleted:["تم حذف الملاحظة","Note deleted"],
+notes:["ملاحظاتي","Notes"],noNotes:["لا توجد ملاحظات بعد.<br>افتح أي آية واضغط «ملاحظة».","No notes yet.<br>Open any verse and tap Note."],noteExport:["نسخ كل الملاحظات","Copy all notes"],
+shareVerse:["مشاركة كصورة","Share as image"],shareImg:["مشاركة الصورة","Share image"],withTr:["مع الترجمة","With translation"],imgSaved:["تم حفظ الصورة","Image saved"],
+hijriCal:["التقويم الهجري","Hijri calendar"],whiteDays:["من الأيام البيض (يُستحب صيامها)","White days (recommended fasting)"],ramadanIn:["رمضان بعد","Ramadan in"],ramadanDay:["اليوم من رمضان:","Day of Ramadan:"],daysT:["يومًا","days"],
+hijriNote:["التقويم أم القرى محسوب داخل التطبيق دون إنترنت. بداية الشهر الفعلية قد تختلف يومًا بحسب الرؤية في بلدك.","Umm al-Qura calendar, computed on the device. The actual month start can differ by a day depending on moon sighting in your country."],noHijri:["التقويم الهجري غير مدعوم في هذا المتصفح","Hijri calendar not supported by this browser"],
+madhabT:["مذهب حساب العصر","Asr calculation"],madShafi:["شافعي / مالكي / حنبلي (ظل المثل)","Shafi'i / Maliki / Hanbali (shadow = 1x)"],madHanafi:["حنفي (ظل المثلين)","Hanafi (shadow = 2x)"],
 };
 export function T(k){const v=D[k];return v?(LANG==="en"?v[1]:v[0]):k}
 export function applyI18nStatic(){document.querySelectorAll("[data-i]").forEach(e=>{e.textContent=T(e.dataset.i);e.style.fontStyle="normal"})}

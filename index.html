@@ -65,6 +65,15 @@ input:focus{border-color:var(--accent)}
 .vs.bm .vn{background:var(--accent2);color:#fff}
 .vs.flash{background:var(--mark);border-radius:8px}
 .vs.done .vn{border-color:var(--accent);background:var(--accent);color:#fff}
+.tl{display:block;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.7;color:var(--muted);margin:0 0 12px;text-align:start;text-justify:auto}
+.tl[lang=ur]{font-family:"NotoNaskhQ",serif;font-size:18px;line-height:2}
+.tl[dir=ltr]{text-align:left}.tl[dir=rtl]{text-align:right}
+.vs.nt .vn::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent2);margin-inline-start:2px}
+.cgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
+.cgrid .cn{text-align:center;color:var(--muted);font-size:12px}
+.cd{border:1px solid var(--line);border-radius:10px;text-align:center;padding:4px 0;cursor:pointer;line-height:1.1;background:var(--bg)}
+.cd b{display:block;font-size:15px;color:var(--fg)}.cd small{font-size:10px;color:var(--muted)}
+.cd.ev{border-color:var(--accent2);background:var(--mark)}.cd.today{background:var(--accent)}.cd.today b,.cd.today small{color:#fff}
 /* ---------- sheet ---------- */
 .sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;z-index:20}
 .sheet{position:fixed;left:0;right:0;bottom:0;background:var(--sheet);border-radius:22px 22px 0 0;max-height:78%;overflow-y:auto;z-index:21;padding:8px 18px calc(env(safe-area-inset-bottom) + 18px);transform:translateY(105%);transition:transform .22s ease;box-shadow:0 -8px 30px rgba(0,0,0,.25)}

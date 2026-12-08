@@ -32,13 +32,13 @@ jobs:
         with:
           name: quran-app-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Publish release q2.4
+      - name: Publish release q2.5
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk quran-app-Q2.4.apk
-          sha256sum quran-app-Q2.4.apk | tee quran-app-Q2.4.apk.sha256
-          ls -l quran-app-Q2.4.apk
-          gh release view q2.4 >/dev/null 2>&1 || gh release create q2.4 --target "$GITHUB_SHA" --title "Q2.4 - Mushaf Almuin" --notes "Q2.4: athkar audio - voice picker (Hamad Al-Durayhim dhikr-by-dhikr for every chapter; full morning/evening recordings by Alafasy, Fares Abbad, Muhammad Jibreel; device voice), play-all with repeat counts and prev/next, save chapter audio offline; tasbih counter. Android APK (debug build). Web app: https://deckstudio-app.github.io/quran/"
-          gh release upload q2.4 quran-app-Q2.4.apk quran-app-Q2.4.apk.sha256 --clobber
-          gh release edit q2.3 --notes "Previous version (rollback). Latest: https://github.com/${GITHUB_REPOSITORY}/releases/tag/q2.4"
+          cp android/app/build/outputs/apk/debug/app-debug.apk quran-app-Q2.5.apk
+          sha256sum quran-app-Q2.5.apk | tee quran-app-Q2.5.apk.sha256
+          ls -l quran-app-Q2.5.apk
+          gh release view q2.5 >/dev/null 2>&1 || gh release create q2.5 --target "$GITHUB_SHA" --title "Q2.5 - Mushaf Almuin" --notes "Q2.5: translations (7, Tanzil), verse notes, share verse as image, Hijri calendar + Ramadan countdown, Asr (Hanafi/Shafi) setting. Android APK (debug build). Web app: https://deckstudio-app.github.io/quran/"
+          gh release upload q2.5 quran-app-Q2.5.apk quran-app-Q2.5.apk.sha256 --clobber
+          gh release edit q2.4 --notes "Previous version (rollback). Latest: https://github.com/${GITHUB_REPOSITORY}/releases/tag/q2.5"

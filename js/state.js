@@ -1,8 +1,21 @@
 // state.js - app-wide data: quran text, metadata, lazy group chunks, settings.
 import{store}from"./db.js";
-export const VERSION="Q2.4";
+export const VERSION="Q2.5";
 export const THEMES={light:["#fbf8f1","فاتح","Light"],sepia:["#f2e6cc","ورقي","Sepia"],ocean:["#1c5f94","أزرق","Blue"],rose:["#8c2f4a","وردي","Rose"],dark:["#1f2624","داكن","Dark"],black:["#000","أسود","Black"]};
-export let S=Object.assign({theme:"light",size:28,lang:"ar",taf:"muy",loc:null,method:"UmmAlQura",rec:"alafasy",qfont:"amiri",azvoice:"hamad"},store.get("settings",{}));
+export let S=Object.assign({theme:"light",size:28,lang:"ar",taf:"muy",loc:null,method:"UmmAlQura",rec:"alafasy",qfont:"amiri",azvoice:"hamad",tr:"off",madhab:"shafi"},store.get("settings",{}));
+// translations: Tanzil.net text files converted to per-language JSON (tr/<id>.json = 114 arrays of verses)
+export const TRS={
+ off:["","",""],
+ "en-sahih":["Saheeh International","en","ltr","English"],
+ "en-pickthall":["Pickthall","en","ltr","English"],
+ "en-yusufali":["Yusuf Ali","en","ltr","English"],
+ "fr-hamidullah":["Hamidullah","fr","ltr","Français"],
+ "id-kemenag":["Kemenag (Indonesian Ministry of Religious Affairs)","id","ltr","Bahasa Indonesia"],
+ "tr-diyanet":["Diyanet İşleri","tr","ltr","Türkçe"],
+ "ur-jalandhry":["Fateh Muhammad Jalandhry","ur","rtl","اردو"]
+};
+export async function loadTr(){if(!S.tr||S.tr==="off"||!TRS[S.tr])return null;return jget("tr/"+S.tr+".json")}
+export function trText(s,a){const d=extra["tr/"+S.tr+".json"];return d?d[s-1][a-1]:""}
 export function saveS(){store.set("settings",S)}
 export let Q=null,META=[],GR=[];
 const extra={},gcache={};

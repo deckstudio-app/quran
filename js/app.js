@@ -1,8 +1,9 @@
 // app.js - boot, router, navigation, home and settings views.
-import{Q,META,GR,S,saveS,boot,JUZ,VERSION,THEMES,FONTS,RECS,AZVOICES,applyQFont,gnOf}from"./state.js";
+import{Q,META,GR,S,saveS,boot,JUZ,VERSION,THEMES,FONTS,RECS,AZVOICES,applyQFont,gnOf,TRS}from"./state.js";
 import{T,LANG,setLang,applyI18nStatic}from"./i18n.js";
 import{$,ar,esc,norm,toast,closeSheet}from"./ui.js";
 import{store,migrate,idbAll,readStreak}from"./db.js";
+import{notesList,hijri,hijriStr,ramadanInfo}from"./extras.js";
 import{viewSurah,readerClick,R,setR}from"./reader.js";
 import{viewSearch}from"./search.js";
 import{viewAz,viewCat}from"./azkar.js";
@@ -50,10 +51,13 @@ async function viewHome(tab){
   let vds=114,vda=6;{let acc=0;for(let i=0;i<META.length;i++){if(vdgn<=acc+META[i][3]){vds=i+1;vda=vdgn-acc;break}acc+=META[i][3]}}
   const vdw=Q[vds-1][vda-1];const vtxt=vdw.length>22?vdw.slice(0,22).join(" ")+" …":vdw.join(" ");
   const streak=readStreak();
+  const hj=hijri(new Date()),rmi=ramadanInfo();
+  if(hj)h+=`<div class="card" id="hday" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${hijriStr(hj)}</b><small class="muted">${rmi?(rmi.inRamadan?`${T("ramadanDay")} ${ar(rmi.day)}`:`🌙 ${T("ramadanIn")} ${ar(rmi.days)} ${T("daysT")}`):""}</small></div>`;
   h+=`<div class="card" id="vday" style="cursor:pointer"><div style="display:flex;justify-content:space-between;align-items:center"><small class="muted">${T("verseOfDay")}</small>${streak?`<small class="muted">🔥 ${ar(streak)} ${T("streakDays")}</small>`:""}</div><div class="q" style="font-size:20px;line-height:2.2;margin:4px 0">${esc(vtxt)}</div><div class="muted">﴿${META[vds-1][1]}: ${ar(vda)}﴾</div></div>`;
-  h+=`<div class="seg"><button data-k="surah" class="${tab==="surah"?"on":""}">${T("surahs")}</button><button data-k="juz" class="${tab==="juz"?"on":""}">${T("juz")}</button><button data-k="bm" class="${tab==="bm"?"on":""}">${T("bookmarks")}</button></div><div id="hl"></div></div>`;
+  h+=`<div class="seg"><button data-k="surah" class="${tab==="surah"?"on":""}">${T("surahs")}</button><button data-k="juz" class="${tab==="juz"?"on":""}">${T("juz")}</button><button data-k="bm" class="${tab==="bm"?"on":""}">${T("bookmarks")}</button><button data-k="notes" class="${tab==="notes"?"on":""}">${T("notes")}</button></div><div id="hl"></div></div>`;
   main.innerHTML=h;
   const cg=main.querySelector("[data-go]");if(cg)cg.onclick=()=>location.hash=`#/s/${cg.dataset.go}`;
+  const hd=main.querySelector("#hday");if(hd)hd.onclick=()=>location.hash="#/prayer";
   const vd=main.querySelector("#vday");if(vd)vd.onclick=()=>location.hash=`#/s/${vds}/${vda}`;
   main.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>location.hash="#/home/"+b.dataset.k);
   const hl=$("#hl");
@@ -65,6 +69,8 @@ async function viewHome(tab){
   }else if(tab==="juz"){
     hl.innerHTML=JUZ.map((j,i)=>{const[s,a]=j.split(":").map(Number);return `<div class="row" data-go="${s}/${a}"><div class="num">${ar(i+1)}</div><div class="t"><b>${T("juz")} ${ar(i+1)}</b><small>${T("juzStart")} ${META[s-1][1]} ${ar(a)}</small></div></div>`}).join("");
     hl.querySelectorAll(".row").forEach(r=>r.onclick=()=>location.hash="#/s/"+r.dataset.go);
+  }else if(tab==="notes"){
+    await notesList(hl);
   }else{
     const bm=(await idbAll("bm")).map(x=>x.k).sort((a,b)=>{const[x1,y1]=a.split(":").map(Number),[x2,y2]=b.split(":").map(Number);return x1-x2||y1-y2});
     hl.innerHTML=bm.length?bm.map(k=>{const[s,a]=k.split(":").map(Number);return `<div class="row" data-go="${s}/${a}"><div class="num">${ar(a)}</div><div class="t"><b>${META[s-1][1]}</b><small class="qq">${esc(Q[s-1][a-1].join(" ").slice(0,60))}…</small></div></div>`}).join(""):`<div class="empty">${T("noBm")}</div>`;
@@ -83,6 +89,7 @@ function viewSet(){
   <label>${en?"Save a surah for offline listening":"حفظ سورة للاستماع بدون إنترنت"}</label><div style="display:flex;gap:8px"><select id="offs" style="flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit">`+META.map((m,i)=>`<option value="${i+1}">${i+1}. ${m[1]}</option>`).join("")+`</select><button class="btn" id="offb">${en?"Save":"حفظ"}</button></div><div class="muted" id="offst" style="margin-top:6px"></div>`;
   h+=`<label>${T("azVoiceT")}</label><div id="azvl">`+Object.entries(AZVOICES).map(([k,v])=>`<div class="card ropt ${S.azvoice===k?"sel":""}" data-v="${k}"><span style="flex:1">${en?v.en:v.ar}<br><small class="muted">${en?v.noteEn:v.noteAr}</small></span><button class="btn sm ghost" data-azpv="${k}">▶</button></div>`).join("")+`</div>
   <div class="muted" style="margin-top:6px">${en?"Tap a name to choose. ▶ plays a sample. Full recordings cover the morning and evening sets; every other chapter plays dhikr by dhikr.":"اضغط على الاسم للاختيار. زر ▶ يسمعك عينة. التسجيلات الكاملة لأذكار الصباح والمساء فقط؛ بقية الفصول تُشغَّل ذكرًا ذكرًا."}</div>`;
+  h+=`<label>${T("trT")}</label><div id="trl">`+Object.entries(TRS).map(([k,v])=>`<div class="card ropt ${S.tr===k?"sel":""}" data-tr="${k}"><span style="flex:1">${k==="off"?T("trOff"):`${v[0]}<br><small class="muted">${v[3]}</small>`}</span></div>`).join("")+`</div><div class="muted" style="margin-top:6px">${T("trHint")}</div>`;
   h+=`<label>${T("lang")}</label><div class="seg" style="max-width:260px"><button data-l="ar" class="${LANG==="ar"?"on":""}">العربية</button><button data-l="en" class="${LANG==="en"?"on":""}">English</button></div>`;
   h+=`<div class="sep"></div><b>${T("about")}</b><div class="card muted" style="line-height:2;margin-top:8px">${T("version")} <b style="color:var(--accent)">${VERSION}</b><br>
   <b>${T("sourcesT")}</b><br>
@@ -97,6 +104,8 @@ function viewSet(){
   • ${S.lang==="en"?"Athkar: Hisn al-Muslim (MIT data)":"الأذكار: حصن المسلم (بيانات MIT)"}<br>
   • ${S.lang==="en"?"Athkar audio, dhikr by dhikr: Hamad Al-Durayhim, hisnmuslim.com (streamed, rights with the reader)":"صوت الأذكار ذكرًا ذكرًا: حمد الدريهم، موقع hisnmuslim.com (يُبثّ والحقوق لصاحبها)"}<br>
   • ${S.lang==="en"?"Full morning/evening athkar recordings: Alafasy, Fares Abbad, Muhammad Jibreel, via a public archive.org upload (TvQuran); streamed, rights remain with the reciters":"تسجيلات أذكار الصباح والمساء الكاملة: العفاسي وفارس عباد ومحمد جبريل، عبر رفع عام على archive.org (TvQuran)؛ تُبثّ والحقوق للقراء"}<br>
+  • ${S.lang==="en"?"Translations (optional): Saheeh International, Pickthall, Yusuf Ali, Hamidullah (French), Indonesian Ministry of Religious Affairs, Diyanet (Turkish), Jalandhry (Urdu), all from the Tanzil project tanzil.net, used unmodified for non-commercial use and attributed to their translators. Not a substitute for the Arabic text.":"الترجمات (اختيارية): صحيح إنترناشيونال وبكثال ويوسف علي وحميد الله (فرنسي) ووزارة الشؤون الدينية الإندونيسية وديانت (تركي) وجالندهري (أردو)، كلها من مشروع تنزيل tanzil.net، بلا تعديل ولغير الاستخدام التجاري ومنسوبة لمترجميها. ليست بديلاً عن النص العربي."}<br>
+  • ${S.lang==="en"?"Hijri calendar: Umm al-Qura, computed on-device (browser Intl); the real month start may differ by a day with moon sighting":"التقويم الهجري: أم القرى، محسوب على الجهاز؛ قد يختلف بداية الشهر الفعلية يومًا بحسب الرؤية"}<br>
   • ${S.lang==="en"?"Hadith: Nawawi 40 (Unlicense)":"الأحاديث: الأربعون النووية (Unlicense)"}<br>
   • ${S.lang==="en"?"Prayer times: adhan library (MIT, Batoul Apps), computed offline":"مواقيت الصلاة: مكتبة adhan (MIT)، حساب محلي دون إنترنت"}<br>
   • ${S.lang==="en"?"Fonts: Amiri Quran, Scheherazade New, Noto Naskh Arabic (all SIL OFL 1.1, bundled)":"الخطوط: أميري القرآن وشهرزاد الجديد ونسخ نوتو (كلها SIL OFL 1.1، مضمّنة)"}<br>
@@ -109,6 +118,7 @@ function viewSet(){
   main.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{S.theme=b.dataset.th;saveS();applyTheme();viewSet()});
   $("#fs").oninput=e=>{S.size=+e.target.value;saveS();$("#pv").style.fontSize=S.size+"px"};
   main.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{S.lang=b.dataset.l;saveS();setLang(S.lang);applyLang();viewSet()});
+  main.querySelectorAll("[data-tr]").forEach(b=>b.onclick=async()=>{const o=S.tr;S.tr=b.dataset.tr;try{if(S.tr!=="off"){toast("…");await import("./state.js").then(m=>m.loadTr())}saveS();main.querySelectorAll("[data-tr]").forEach(x=>x.classList.toggle("sel",x===b))}catch(e){S.tr=o;toast(T("trFail"))}});
   main.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{S.qfont=b.dataset.f;saveS();applyQFont();main.querySelectorAll("[data-f]").forEach(x=>x.classList.toggle("sel",x===b))});
   main.querySelectorAll("[data-r]").forEach(b=>b.onclick=e=>{if(e.target.closest("[data-pv]"))return;S.rec=b.dataset.r;saveS();audioStop();main.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("sel",x===b));updOff()});
   main.querySelectorAll("[data-pv]").forEach(b=>b.onclick=e=>{e.stopPropagation();const o=S.rec;S.rec=b.dataset.pv;playAyah(gnOf(1,2),RECS[b.dataset.pv][S.lang==="en"?2:1]);S.rec=o});

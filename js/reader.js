@@ -1,6 +1,7 @@
 // reader.js - mushaf reading view: verses, word sheet (meaning + inline tafsir),
 // verse sheet (audio, bookmark, tafsir), hifz mode, khatma auto-tracking.
-import{Q,META,S,group,tjal,tgh,tsaadi,POS,gnOf,gnStart}from"./state.js";
+import{Q,META,S,group,tjal,tgh,tsaadi,POS,gnOf,gnStart,loadTr,trText,TRS}from"./state.js";
+import{noteEditor,shareSheet,noteGet}from"./extras.js";
 import{T}from"./i18n.js";
 import{$,ar,esc,norm,toast,openSheet,closeSheet,debounce,copy}from"./ui.js";
 import{idbGet,idbPut,idbDel,idbAll,bitsGet,bitsSet,s2b,b2s,bitsNew,markReadDay}from"./db.js";
@@ -16,7 +17,8 @@ export async function viewSurah(s,a){
   $("#hplay").style.display="";$("#hplay").onclick=()=>playSurahFrom(s,1);
   const g=await group(s);
   R={s,g,next:0,total:m[3],hifz:false};
-  const bm=new Set((await idbAll("bm")).map(x=>x.k));R.bm=bm;
+  const bm=new Set((await idbAll("bm")).map(x=>x.k));R.bm=bm;R.nt=new Set((await idbAll("notes")).map(x=>x.k));
+  try{await loadTr()}catch(e){toast(T("trFail"))}
   let h=`<div class="pad"><div class="surahhead"><div class="ban">سورة ${m[1]}</div><small>${m[4]==="makkah"?T("makkah"):T("madinah")} · ${ar(m[3])} ${T("ayahs")} · ${T("revelOrder")} ${ar(m[5])}</small></div>`;
   if(s!==1&&s!==9)h+=`<div class="bism">${T("bismillah")}</div>`;
   h+=`<div class="btns" style="justify-content:center;margin:4px 0 10px"><button class="btn sm ghost" id="hifzT">${T("hifzMode")}</button><button class="btn sm ghost" id="hideT" style="display:none">${T("hideWords")}</button></div>`;
@@ -32,10 +34,15 @@ export async function viewSurah(s,a){
   main.onscroll=debounce(()=>{saveLast();markRead()},500);
   saveLast();
 }
+function trBlock(s,a){
+  if(!S.tr||S.tr==="off")return"";const t=trText(s,a);if(!t)return"";
+  const rtl=TRS[S.tr]&&TRS[S.tr][2]==="rtl";
+  return `<span class="tl" dir="${rtl?"rtl":"ltr"}" lang="${TRS[S.tr][1]}">${esc(t)}</span>`;
+}
 export function renderChunk(n){
   const {s}=R,t=Q[s-1];let h="";const end=Math.min(R.total,R.next+n);
   for(let a=R.next+1;a<=end;a++){
-    h+=`<span class="vs${R.bm.has(s+":"+a)?" bm":""}" id="v${a}" data-a="${a}">`+t[a-1].map((w,i)=>`<span class="w" data-a="${a}" data-i="${i}">${w}</span>`).join(" ")+` <span class="vn" data-a="${a}">${ar(a)}</span> </span>`;
+    h+=`<span class="vs${R.bm.has(s+":"+a)?" bm":""}${R.nt&&R.nt.has(s+":"+a)?" nt":""}" id="v${a}" data-a="${a}">`+t[a-1].map((w,i)=>`<span class="w" data-a="${a}" data-i="${i}">${w}</span>`).join(" ")+` <span class="vn" data-a="${a}">${ar(a)}</span> </span>${trBlock(s,a)}`;
   }
   R.next=end;$("#qt").insertAdjacentHTML("beforeend",h);
   if(R.hifz&&R.hidden)applyHide();
@@ -155,7 +162,11 @@ export async function openVerse(s,a){
   <button class="btn sm ghost" id="vr">${T("repeat")} ×3</button>
   <button class="btn sm ghost" id="vb">${has?T("delBm"):T("saveBm")}</button>
   <button class="btn sm ghost" id="vm">${T("markMemorized")}</button>
-  <button class="btn sm ghost" id="vc">${T("copy")}</button></div>
+  <button class="btn sm ghost" id="vc">${T("copy")}</button>
+  <button class="btn sm ghost" id="vn">${T("note")}</button>
+  <button class="btn sm ghost" id="vsh">${T("shareVerse")}</button></div>
+  ${(S.tr&&S.tr!=="off"&&TRS[S.tr])?`<div class="taf" dir="${TRS[S.tr][2]}" lang="${TRS[S.tr][1]}"><span class="tn">${TRS[S.tr][0]}</span><br>${esc(trText(s,a))}</div>`:""}
+  <div id="nbox"></div>
   <div id="tafbox">${tafTabs(S.taf||"muy")}${await tafsirHtml(s,a,g)}</div><div id="sx"></div>`);
   const gn=gnOf(s,a);
   $("#vp").onclick=()=>playAyah(gn,`${META[s-1][1]} ${ar(a)}`);
@@ -173,6 +184,9 @@ export async function openVerse(s,a){
     toast(T("memorizedOk"));
   };
   $("#vc").onclick=()=>copy(Q[s-1][a-1].join(" ")+" ﴿"+META[s-1][1]+": "+a+"﴾");
+  $("#vsh").onclick=()=>shareSheet(s,a);
+  const nb=async()=>{const n=await noteGet(key);if(n)$("#nbox").innerHTML=`<div class="taf"><span class="tn">${T("noteT")}</span><br><span style="white-space:pre-wrap">${esc(n.text)}</span></div>`};nb();
+  $("#vn").onclick=()=>{$("#nbox").innerHTML="";noteEditor(s,a,$("#nbox"),has2=>{if(has2)R.nt.add(key);else R.nt.delete(key);const el=document.getElementById("v"+a);if(el)el.classList.toggle("nt",!!has2)});$("#nbox").scrollIntoView({block:"center"})};
   wireTafTabs(s,a,g,$("#tafbox"));
 }
 /* ---------- play whole surah ---------- */
