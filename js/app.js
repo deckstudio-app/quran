@@ -3,6 +3,7 @@ import{Q,META,GR,S,saveS,boot,JUZ,VERSION,THEMES,FONTS,RECS,AZVOICES,applyQFont,
 import{T,LANG,setLang,applyI18nStatic}from"./i18n.js";
 import{$,ar,esc,norm,toast,closeSheet}from"./ui.js";
 import{store,migrate,idbAll,readStreak}from"./db.js";
+import{applyAdhan,cfg as adnCfg}from"./notify.js";
 import{notesList,hijri,hijriStr,ramadanInfo}from"./extras.js";
 import{viewSurah,readerClick,R,setR}from"./reader.js";
 import{viewSearch}from"./search.js";
@@ -10,7 +11,7 @@ import{viewAz,viewCat}from"./azkar.js";
 import{viewTasbih}from"./tasbih.js";
 import{viewPrayer}from"./prayer.js";
 import{viewHifz}from"./hifz.js";
-import{audioStop,playAyah,playAdhkar,azUrl,saveSurahOffline,surahSaved}from"./audio.js";
+import{audioStop,playAyah,playAdhkar,azUrl,saveSurahOffline,surahSaved,TOTAL_AYAHS,recSavedCount,recDelete,estimateRecBytes,storageInfo,downloadWholeQuran}from"./audio.js";
 const main=$("#main");
 let curTab="home";
 /* ---------- router ---------- */
@@ -87,6 +88,7 @@ function viewSet(){
   h+=`<label>${en?"Reciter (sheikh)":"القارئ (الشيخ)"}</label><div id="recl">`+Object.entries(RECS).map(([k,v])=>`<div class="card ropt ${S.rec===k?"sel":""}" data-r="${k}"><span style="flex:1">${en?v[2]:v[1]}</span><button class="btn sm ghost" data-pv="${k}">▶</button></div>`).join("")+`</div>
   <div class="muted" style="margin-top:6px">${en?"Tap a name to choose. ▶ plays a sample (Al-Fatiha 1:2).":"اضغط على الاسم للاختيار. زر ▶ يسمعك عينة (الفاتحة ٢)."}</div>
   <label>${en?"Save a surah for offline listening":"حفظ سورة للاستماع بدون إنترنت"}</label><div style="display:flex;gap:8px"><select id="offs" style="flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit">`+META.map((m,i)=>`<option value="${i+1}">${i+1}. ${m[1]}</option>`).join("")+`</select><button class="btn" id="offb">${en?"Save":"حفظ"}</button></div><div class="muted" id="offst" style="margin-top:6px"></div>`;
+  h+=`<label>${T("fullDlT")}</label><div class="card" id="fullbox"><div class="muted" style="line-height:1.7">${T("fullDlHint")}</div><div id="fulls" style="margin:8px 0;font-size:14px"></div><div style="height:8px;border-radius:8px;background:var(--line);overflow:hidden"><div id="fullbar" style="height:100%;width:0;background:var(--accent)"></div></div><div class="btns"><button class="btn sm" id="fullgo">${T("fullDlBtn")}</button><button class="btn sm ghost" id="fullstop" style="display:none">${T("fullDlStop")}</button><button class="btn sm ghost" id="fulldel">${T("fullDlDel")}</button></div></div>`;
   h+=`<label>${T("azVoiceT")}</label><div id="azvl">`+Object.entries(AZVOICES).map(([k,v])=>`<div class="card ropt ${S.azvoice===k?"sel":""}" data-v="${k}"><span style="flex:1">${en?v.en:v.ar}<br><small class="muted">${en?v.noteEn:v.noteAr}</small></span><button class="btn sm ghost" data-azpv="${k}">▶</button></div>`).join("")+`</div>
   <div class="muted" style="margin-top:6px">${en?"Tap a name to choose. ▶ plays a sample. Full recordings cover the morning and evening sets; every other chapter plays dhikr by dhikr.":"اضغط على الاسم للاختيار. زر ▶ يسمعك عينة. التسجيلات الكاملة لأذكار الصباح والمساء فقط؛ بقية الفصول تُشغَّل ذكرًا ذكرًا."}</div>`;
   h+=`<label>${T("trT")}</label><div id="trl">`+Object.entries(TRS).map(([k,v])=>`<div class="card ropt ${S.tr===k?"sel":""}" data-tr="${k}"><span style="flex:1">${k==="off"?T("trOff"):`${v[0]}<br><small class="muted">${v[3]}</small>`}</span></div>`).join("")+`</div><div class="muted" style="margin-top:6px">${T("trHint")}</div>`;
@@ -105,6 +107,7 @@ function viewSet(){
   • ${S.lang==="en"?"Athkar audio, dhikr by dhikr: Hamad Al-Durayhim, hisnmuslim.com (streamed, rights with the reader)":"صوت الأذكار ذكرًا ذكرًا: حمد الدريهم، موقع hisnmuslim.com (يُبثّ والحقوق لصاحبها)"}<br>
   • ${S.lang==="en"?"Full morning/evening athkar recordings: Alafasy, Fares Abbad, Muhammad Jibreel, via a public archive.org upload (TvQuran); streamed, rights remain with the reciters":"تسجيلات أذكار الصباح والمساء الكاملة: العفاسي وفارس عباد ومحمد جبريل، عبر رفع عام على archive.org (TvQuran)؛ تُبثّ والحقوق للقراء"}<br>
   • ${S.lang==="en"?"Translations (optional): Saheeh International, Pickthall, Yusuf Ali, Hamidullah (French), Indonesian Ministry of Religious Affairs, Diyanet (Turkish), Jalandhry (Urdu), all from the Tanzil project tanzil.net, used unmodified for non-commercial use and attributed to their translators. Not a substitute for the Arabic text.":"الترجمات (اختيارية): صحيح إنترناشيونال وبكثال ويوسف علي وحميد الله (فرنسي) ووزارة الشؤون الدينية الإندونيسية وديانت (تركي) وجالندهري (أردو)، كلها من مشروع تنزيل tanzil.net، بلا تعديل ولغير الاستخدام التجاري ومنسوبة لمترجميها. ليست بديلاً عن النص العربي."}<br>
+  • ${S.lang==="en"?"Adhan sound: Beautiful adhan.ogg by Adam-synagda (Wikimedia Commons, CC0), bundled":"صوت الأذان: Beautiful adhan.ogg لـ Adam-synagda (ويكيميديا كومنز، CC0)، مضمّن"}<br>
   • ${S.lang==="en"?"Hijri calendar: Umm al-Qura, computed on-device (browser Intl); the real month start may differ by a day with moon sighting":"التقويم الهجري: أم القرى، محسوب على الجهاز؛ قد يختلف بداية الشهر الفعلية يومًا بحسب الرؤية"}<br>
   • ${S.lang==="en"?"Hadith: Nawawi 40 (Unlicense)":"الأحاديث: الأربعون النووية (Unlicense)"}<br>
   • ${S.lang==="en"?"Prayer times: adhan library (MIT, Batoul Apps), computed offline":"مواقيت الصلاة: مكتبة adhan (MIT)، حساب محلي دون إنترنت"}<br>
@@ -120,7 +123,7 @@ function viewSet(){
   main.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{S.lang=b.dataset.l;saveS();setLang(S.lang);applyLang();viewSet()});
   main.querySelectorAll("[data-tr]").forEach(b=>b.onclick=async()=>{const o=S.tr;S.tr=b.dataset.tr;try{if(S.tr!=="off"){toast("…");await import("./state.js").then(m=>m.loadTr())}saveS();main.querySelectorAll("[data-tr]").forEach(x=>x.classList.toggle("sel",x===b))}catch(e){S.tr=o;toast(T("trFail"))}});
   main.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{S.qfont=b.dataset.f;saveS();applyQFont();main.querySelectorAll("[data-f]").forEach(x=>x.classList.toggle("sel",x===b))});
-  main.querySelectorAll("[data-r]").forEach(b=>b.onclick=e=>{if(e.target.closest("[data-pv]"))return;S.rec=b.dataset.r;saveS();audioStop();main.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("sel",x===b));updOff()});
+  main.querySelectorAll("[data-r]").forEach(b=>b.onclick=e=>{if(e.target.closest("[data-pv]"))return;S.rec=b.dataset.r;saveS();audioStop();main.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("sel",x===b));updOff();if(window.__updFull)window.__updFull()});
   main.querySelectorAll("[data-pv]").forEach(b=>b.onclick=e=>{e.stopPropagation();const o=S.rec;S.rec=b.dataset.pv;playAyah(gnOf(1,2),RECS[b.dataset.pv][S.lang==="en"?2:1]);S.rec=o});
   main.querySelectorAll("[data-v]").forEach(b=>b.onclick=e=>{if(e.target.closest("[data-azpv]"))return;S.azvoice=b.dataset.v;saveS();audioStop();main.querySelectorAll("[data-v]").forEach(x=>x.classList.toggle("sel",x===b))});
   main.querySelectorAll("[data-azpv]").forEach(b=>b.onclick=e=>{e.stopPropagation();const v=AZVOICES[b.dataset.azpv],nm=S.lang==="en"?v.en:v.ar;
@@ -129,6 +132,26 @@ function viewSet(){
     else playAdhkar([[azUrl("75"),nm+" · "+T("listen"),1]])});
   const updOff=async()=>{const s=+$("#offs").value,[k,n]=await surahSaved(s,S.rec);$("#offst").textContent=en?`${k}/${n} verses saved for ${RECS[S.rec][2]}`:`المحفوظ ${k} من ${n} آية بصوت ${RECS[S.rec][1]}`};
   $("#offs").onchange=updOff;updOff();
+  const mb=b=>b>=1e9?(b/1e9).toFixed(1)+" GB":Math.round(b/1e6)+" MB";
+  let fctl=null;
+  const updFull=async()=>{const n=await recSavedCount(S.rec);const st=$("#fulls");if(!st)return;st.textContent=en?`${n} / ${TOTAL_AYAHS} verses saved for ${RECS[S.rec][2]}`:`المحفوظ ${n} من ${TOTAL_AYAHS} آية بصوت ${RECS[S.rec][1]}`;const bar=$("#fullbar");if(bar)bar.style.width=(n/TOTAL_AYAHS*100)+"%";return n};
+  window.__updFull=updFull;updFull();
+  $("#fulldel").onclick=async()=>{await recDelete(S.rec);await updFull();toast("✓")};
+  $("#fullstop").onclick=()=>{if(fctl)fctl.stop=true};
+  $("#fullgo").onclick=async()=>{
+    const go=$("#fullgo"),st=$("#fulls");go.disabled=true;st.textContent="…";
+    const [est,si]=await Promise.all([estimateRecBytes(S.rec),storageInfo()]);
+    const have=await recSavedCount(S.rec);
+    const need=est?Math.max(0,est*(1-have/TOTAL_AYAHS)):0;
+    const free=si.quota?si.quota-si.usage:0;
+    let msg=est?`${T("fullDlEst")}: ${mb(est)}`:"";if(free)msg+=` · ${T("fullDlFree")}: ${mb(free)}`;
+    if(free&&need&&need>free*0.9){st.textContent=msg;toast(T("fullDlTooBig"));st.textContent=T("fullDlTooBig")+" ("+msg+")";go.disabled=false;return}
+    if(!confirm(T("fullDlConfirm").replace("%s",est?mb(need||est):(en?"hundreds of MB":"مئات الميغابايت")))){go.disabled=false;await updFull();return}
+    fctl={stop:false};$("#fullstop").style.display="";
+    const r=await downloadWholeQuran(S.rec,(d,t,b,f)=>{const s2=$("#fulls");if(!s2)return;s2.textContent=en?`${d} / ${t} verses · ${mb(b)} new${f?` · ${f} failed`:""}`:`${d} من ${t} آية · ${mb(b)} جديد${f?` · فشل ${f}`:""}`;const bar=$("#fullbar");if(bar)bar.style.width=(d/t*100)+"%"},fctl);
+    fctl=null;const fs=$("#fullstop");if(fs)fs.style.display="none";const g2=$("#fullgo");if(g2)g2.disabled=false;
+    toast(r.quota?T("fullDlQuota"):(r.done>=r.total?T("fullDlDone"):T("fullDlPartial")));await updFull();
+  };
   $("#offb").onclick=async()=>{const s=+$("#offs").value,btn=$("#offb");btn.disabled=true;const r=await saveSurahOffline(s,S.rec,(k,n)=>{$("#offst").textContent=`${k}/${n}…`});btn.disabled=false;await updOff();if(r.fail)$("#offst").textContent+=en?" (stopped: check internet)":" (توقف: تأكد من الإنترنت)"};
   $("#upd").onclick=async()=>{try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.reload()};
 }
@@ -141,5 +164,6 @@ function applyLang(){document.documentElement.lang=LANG;document.documentElement
   try{await boot()}catch(e){main.innerHTML=`<div class="empty">${T("loadErr")}<br><br><button class="btn" onclick="location.reload()">${T("retry")}</button></div>`;return}
   await migrate();
   route();
+  try{if(adnCfg().on)applyAdhan(false)}catch(e){}
   if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();

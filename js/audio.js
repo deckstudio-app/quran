@@ -28,6 +28,55 @@ export async function saveCatOffline(fns,onp){
   return{ok,n:fns.length}
 }
 export async function catSaved(fns){const c=await caches.open(AUDIO_CACHE);let k=0;for(const fn of fns)if(await c.match(azUrl(fn)))k++;return[k,fns.length]}
+/* ---------- full Quran offline, per reciter (Q2.6) ---------- */
+export const TOTAL_AYAHS=6236;
+export function recFolder(rec){return (RECS[rec]||RECS.alafasy)[0]}
+export async function recSavedCount(rec){
+  const c=await caches.open(AUDIO_CACHE),f="/data/"+recFolder(rec)+"/";let n=0;
+  for(const r of await c.keys()){if(r.url.includes(f))n++}
+  return n;
+}
+export async function recDelete(rec){
+  const c=await caches.open(AUDIO_CACHE),f="/data/"+recFolder(rec)+"/";let n=0;
+  for(const r of await c.keys()){if(r.url.includes(f)){await c.delete(r);n++}}
+  return n;
+}
+// estimate: average size of 14 sampled ayahs across the Quran x 6236 (HEAD requests; Content-Length is CORS-safelisted)
+export async function estimateRecBytes(rec){
+  const N=48,picks=[];for(let i=0;i<N;i++)picks.push(1+Math.floor((i+0.5)*TOTAL_AYAHS/N));
+  const sizes=await Promise.all(picks.map(async gn=>{try{const[s,a]=sa(gn);const r=await fetch(ayahUrl(s,a,rec),{method:"HEAD"});return +r.headers.get("content-length")||0}catch(e){return 0}}));
+  const ok=sizes.filter(x=>x>0);
+  return ok.length>=10?Math.round(ok.reduce((a,b)=>a+b,0)/ok.length*TOTAL_AYAHS):0;
+}
+export async function storageInfo(){
+  try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();return{usage:e.usage||0,quota:e.quota||0}}}catch(e){}
+  return{usage:0,quota:0};
+}
+// ctl={stop:false}; resumes by skipping what is already cached; 3 parallel downloads, 3 tries each.
+export async function downloadWholeQuran(rec,onp,ctl){
+  const c=await caches.open(AUDIO_CACHE);
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  let wl=null;try{if(navigator.wakeLock)wl=await navigator.wakeLock.request("screen")}catch(e){}
+  const todo=[];let done=0,bytes=0,fail=0;
+  for(let gn=1;gn<=TOTAL_AYAHS;gn++){const[s,a]=sa(gn);const u=ayahUrl(s,a,rec);if(await c.match(u))done++;else todo.push(u)}
+  onp&&onp(done,TOTAL_AYAHS,bytes,fail);
+  let i=0;
+  async function worker(){
+    while(!ctl.stop){
+      const u=todo[i++];if(!u)return;
+      let ok=false;
+      for(let t=0;t<3&&!ctl.stop&&!ok;t++){
+        try{const r=await fetch(u,{mode:"cors"});if(!r.ok)throw new Error("http "+r.status);const b=await r.clone().blob();bytes+=b.size;await c.put(u,r);ok=true}
+        catch(e){if(e&&/quota/i.test(String(e.name+e.message))){ctl.quota=true;ctl.stop=true;return}await new Promise(r=>setTimeout(r,600*(t+1)))}
+      }
+      if(ok)done++;else if(!ctl.stop)fail++;
+      onp&&onp(done,TOTAL_AYAHS,bytes,fail);
+    }
+  }
+  await Promise.all([worker(),worker(),worker()]);
+  try{wl&&wl.release()}catch(e){}
+  return{done,fail,total:TOTAL_AYAHS,stopped:!!ctl.stop,quota:!!ctl.quota};
+}
 const WORD=(s,a,w)=>`https://audio.qurancdn.com/wbw/${String(s).padStart(3,"0")}_${String(a).padStart(3,"0")}_${String(w).padStart(3,"0")}.mp3`;
 /* ---------- queue engine ---------- */
 let A=null,queue=[],idx=0,repLeft=1,label="",onprog=null,ttsU=null;
