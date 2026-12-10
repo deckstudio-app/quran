@@ -1,6 +1,6 @@
 // state.js - app-wide data: quran text, metadata, lazy group chunks, settings.
 import{store}from"./db.js";
-export const VERSION="Q2.7";
+export const VERSION="Q2.8";
 export const THEMES={light:["#fbf8f1","فاتح","Light"],sepia:["#f2e6cc","ورقي","Sepia"],ocean:["#1c5f94","أزرق","Blue"],rose:["#8c2f4a","وردي","Rose"],dark:["#1f2624","داكن","Dark"],black:["#000","أسود","Black"]};
 export let S=Object.assign({theme:"light",size:28,lang:"ar",taf:"muy",loc:null,method:"UmmAlQura",rec:"alafasy",qfont:"amiri",azvoice:"hamad",tr:"off",madhab:"shafi"},store.get("settings",{}));
 // translations: Tanzil.net text files converted to per-language JSON (tr/<id>.json = 114 arrays of verses)

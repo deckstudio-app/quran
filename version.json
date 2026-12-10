@@ -1,0 +1,5 @@
+{
+  "version": "Q2.8",
+  "apk": "https://github.com/deckstudio-app/quran/releases/download/q2.8/quran-app-Q2.8.apk",
+  "notes": "Q2.8: safe update checks - one check per launch, one download only with your consent"
+}

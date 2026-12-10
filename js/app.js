@@ -6,6 +6,8 @@ import{store,migrate,idbAll,readStreak}from"./db.js";
 import{applyAdhan,cfg as adnCfg}from"./notify.js";
 import{notesList,hijri,hijriStr,ramadanInfo}from"./extras.js";
 import{settingsBlock,bindSettings,bannerHtml,bindBanner}from"./backup.js";
+import{isNative}from"./native.js";
+import{checkForUpdate}from"./updater.js";
 import{viewSurah,readerClick,R,setR}from"./reader.js";
 import{viewSearch}from"./search.js";
 import{viewAz,viewCat}from"./azkar.js";
@@ -120,7 +122,7 @@ function viewSet(){
   ${S.lang==="en"?"The Quranic text was verified verse-by-verse (6236 verses) against the Quran.com Uthmani text.":"تمت مطابقة نص القرآن آية بآية (6236 آية) مع النص العثماني من Quran.com."}<br>
   <b>${T("limitsT")}</b><br>
   ${S.lang==="en"?"Audio and As-Saadi tafsir need internet the first time. This app is an aid, not a replacement for a printed mushaf or a scholar.":"الصوت وتفسير السعدي يحتاجان إنترنت أول مرة. هذا التطبيق وسيلة مساعدة وليس بديلا عن مصحف مطبوع أو عالم."}
-  </div><div class="btns"><button class="btn ghost" id="upd">${T("updApp")}</button></div></div>`;
+  </div><div class="btns"><button class="btn ghost" id="upd">${T("updApp")}</button>${isNative()?`<button class="btn ghost" id="updc">${T("updCheck")}</button>`:""}</div></div>`;
   main.innerHTML=h;
   bindSettings();
   main.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{S.theme=b.dataset.th;saveS();applyTheme();viewSet()});
@@ -159,6 +161,7 @@ function viewSet(){
   };
   $("#offb").onclick=async()=>{const s=+$("#offs").value,btn=$("#offb");btn.disabled=true;const r=await saveSurahOffline(s,S.rec,(k,n)=>{$("#offst").textContent=`${k}/${n}…`});btn.disabled=false;await updOff();if(r.fail)$("#offst").textContent+=en?" (stopped: check internet)":" (توقف: تأكد من الإنترنت)"};
   $("#upd").onclick=async()=>{if(!confirm(T("bkUpdWarn")))return;try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.reload()};
+  const uc=$("#updc");if(uc)uc.onclick=async()=>{uc.disabled=true;try{await checkForUpdate(true,T,toast)}catch(e){}uc.disabled=false};
 }
 /* ---------- theme & language ---------- */
 export function applyTheme(){document.documentElement.dataset.theme=S.theme;const m=document.querySelector('meta[name=theme-color]');m.content=getComputedStyle(document.documentElement).getPropertyValue("--head").trim()||"#0f5c4a"}
@@ -171,4 +174,6 @@ function applyLang(){document.documentElement.lang=LANG;document.documentElement
   route();
   try{if(adnCfg().on)applyAdhan(false)}catch(e){}
   if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+  // Q2.8: one careful update check per launch (native APK only; never downloads without consent).
+  checkForUpdate(false,T,toast).catch(()=>{});
 })();

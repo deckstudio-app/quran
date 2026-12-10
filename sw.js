@@ -1,5 +1,5 @@
 // sw.js - offline-first service worker. Precaches the whole app shell and data.
-const V="quran-Q2.7";
+const V="quran-Q2.8";
 const SHELL=[
  "./","index.html","manifest.webmanifest","AmiriQuran.ttf","ScheherazadeNew.ttf","NotoNaskhArabic.ttf","icon192.png","icon512.png","adhan.min.js",
  "js/app.js","js/state.js","js/db.js","js/ui.js","js/i18n.js","js/reader.js","js/search.js","js/azkar.js","js/tasbih.js","js/prayer.js","js/hifz.js","js/audio.js","js/native.js","js/extras.js","js/notify.js","js/backup.js","adhan-cc0.ogg",
@@ -13,6 +13,8 @@ self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.
 self.addEventListener("fetch",e=>{
  const r=e.request;if(r.method!=="GET")return;
  const u=new URL(r.url);
+ // Q2.8: the update manifest is never cached - always live from the network.
+ if(u.pathname.endsWith("/version.json"))return;
  // cross-origin (audio CDN, saadi tafsir CDN): cache-first runtime cache
  if(u.origin!==location.origin){
    e.respondWith(caches.open("quran-audio").then(async c=>{const h=await c.match(r);if(h)return h;try{const n=await fetch(r);if(n.ok)c.put(r,n.clone());return n}catch(x){return h||Response.error()}}));
