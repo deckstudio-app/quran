@@ -28,7 +28,7 @@ jobs:
           echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/stable.jks"
           echo "KS_FILE=$RUNNER_TEMP/stable.jks" >> "$GITHUB_ENV"
           echo "KS_ALIAS=quran" >> "$GITHUB_ENV"
-      - name: Build two stable-signed versions (A = 7, B = 8)
+      - name: Build two stable-signed versions (A = 8, B = 9)
         env:
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -37,9 +37,9 @@ jobs:
           rsync -a --exclude '.git' --exclude '.github' --exclude 'android' --exclude 'node_modules' --exclude 'www' --exclude 'package.json' --exclude 'package-lock.json' --exclude 'capacitor.config.json' --exclude out ./ www/
           npm ci && npx cap sync android
           cd android
-          ./gradlew assembleDebug --no-daemon -Pvc=7 -Pvn=2.7
-          cp app/build/outputs/apk/debug/app-debug.apk ../out/A.apk
           ./gradlew assembleDebug --no-daemon -Pvc=8 -Pvn=2.8
+          cp app/build/outputs/apk/debug/app-debug.apk ../out/A.apk
+          ./gradlew assembleDebug --no-daemon -Pvc=9 -Pvn=2.9
           cp app/build/outputs/apk/debug/app-debug.apk ../out/B.apk
       - name: Make a wrongly-signed copy of B (throwaway key, negative control)
         run: |

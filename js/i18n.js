@@ -71,6 +71,7 @@ mAthkarFull:["أذكار الصباح كاملة","Full morning athkar"],eAthkar
 playAll:["تشغيل الكل","Play all"],saveAzAudio:["حفظ الصوت بدون إنترنت","Save audio offline"],
 azVoiceT:["صوت الأذكار","Athkar voice"],
 tasbih:["السبحة","Tasbih"],tasbihSub:["عدّاد التسبيح بالضغط","Tap-to-count dhikr counter"],
+pickAzkar:["ذكر من الأذكار","Dhikr from athkar"],searchDhikrPh:["ابحث في كل الأذكار…","Search all athkar…"],dhikrPicked:["تم اختيار الذكر، ابدأ العدّ","Dhikr selected, start counting"],
 targetDone:["ما شاء الله، بلغت الهدف","MashaAllah, target reached"],
 speedT:["سرعة التشغيل","Playback speed"],minutes:["دقيقة","min"],
 sleepSet:["مؤقت النوم: يتوقف التشغيل بعد","Sleep timer: playback stops in"],sleepOff:["مؤقت النوم متوقف","Sleep timer off"],timerDone:["انتهى مؤقت النوم، توقف التشغيل","Sleep timer ended, playback stopped"],

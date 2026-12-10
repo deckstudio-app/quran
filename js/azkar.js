@@ -91,7 +91,7 @@ async function playAllCat(id,c){
   }else{
     if(v.kind==="full")toast(en?"Full recording is on the Athkar page; playing dhikr by dhikr (Hamad Al-Durayhim)":"التسجيل الكامل في صفحة الأذكار؛ يُشغَّل الآن ذكرًا ذكرًا بصوت حمد الدريهم");
     const amap=await jget("azaudio.json"),fns=amap[String(id)]||[];
-    items=c[2].map((it,i)=>[azUrl(fns[i]||""),`${en?"Dhikr":"ذكر"} ${ar(i+1)} ${en?"of":"من"} ${ar(c[2].length)}`,Math.max(1,it[1]||1)]).filter(x=>!x[0].endsWith("/.mp3"));
+    items=c[2].map((it,i)=>[azUrl(fns[i]||""),`${en?"Dhikr":"ذكر"} ${ar(i+1)} ${en?"of":"من"} ${ar(c[2].length)}`,Math.max(1,it[1]||1)]).filter(x=>x[0]&&!x[0].endsWith("/.ogg"));
   }
   playAdhkar(items,k=>{
     main.querySelectorAll(".card[data-ix]").forEach(x=>x.classList.remove("playing"));
@@ -103,7 +103,7 @@ export async function viewCat(id){
   $("#title").textContent=c[1];
   const en=S.lang==="en",v=AZVOICES[S.azvoice]||AZVOICES.hamad;
   let h=`<div class="card" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn" id="cplay">▶ ${T("playAll")}</button><small class="muted" style="flex:1;min-width:140px;line-height:1.6">${v.kind==="full"?(en?"dhikr by dhikr: Hamad Al-Durayhim · full recording on the Athkar page":"ذكرًا ذكرًا: حمد الدريهم · التسجيل الكامل في صفحة الأذكار"):(en?v.en:v.ar)}</small>${v.kind!=="tts"?`<button class="btn sm ghost" id="csave">${T("saveAzAudio")}</button>`:""}</div>`;
-  main.innerHTML='<div class="pad">'+h+c[2].map((it,i)=>`<div class="card" data-ix="${i}"><div class="zk">${esc(it[0])}</div>${it[1]>1?`<button class="cnt" data-i="${i}" data-n="${it[1]}">${T("repCount")}: ${ar(it[1])} · ${T("tapCount")}</button>`:""}<div class="btns"><button class="btn sm ghost" data-c="${i}">${T("copy")}</button>${ttsBtn(it[0])}</div></div>`).join("")+SRC+'</div>';
+  main.innerHTML='<div class="pad">'+h+c[2].map((it,i)=>`<div class="card" data-ix="${i}"><div class="zk">${esc(it[0])}</div>${it[1]>1?`<button class="cnt" data-i="${i}" data-n="${it[1]}" data-k="0">${ar(0)} / ${ar(it[1])} · ${T("tapCount")}</button>`:""}<div class="btns"><button class="btn sm ghost" data-c="${i}">${T("copy")}</button>${ttsBtn(it[0])}</div></div>`).join("")+SRC+'</div>';
   main.scrollTop=0;wireTts(main);
   $("#cplay").onclick=()=>playAllCat(id,c);
   const cs=$("#csave");
@@ -114,7 +114,15 @@ export async function viewCat(id){
   }
   main.onclick=e=>{const t=e.target;
     if(t.dataset.c!==undefined)copy(c[2][t.dataset.c][0]);
-    else if(t.classList.contains("cnt")){let n=+t.dataset.n;if(n>0){n--;t.dataset.n=n;if(navigator.vibrate)navigator.vibrate(15)}t.textContent=n?`${T("left")}: ${ar(n)}`:T("done");t.classList.toggle("done",n===0)}};
+    else if(t.classList.contains("cnt")){
+      // Q2.9: live counter 1/n, 2/n ... n/n, then Done; tapping a finished dhikr restarts its count.
+      const n=+t.dataset.n;let k=+t.dataset.k||0;
+      if(k>=n){k=1;t.classList.remove("done")}else k++;
+      t.dataset.k=k;
+      if(navigator.vibrate)navigator.vibrate(k===n?[0,60,50,60]:15);
+      if(k===n){t.textContent=`${ar(k)} / ${ar(n)} · ${T("done")}`;t.classList.add("done")}
+      else t.textContent=`${ar(k)} / ${ar(n)} · ${T("tapCount")}`;
+    }};
 }
 /* calendar export */
 const EV={m:["mAthkar",27],e:["eAthkar",27],s:["sAthkar",28]};

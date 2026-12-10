@@ -7,8 +7,8 @@ android {
         applicationId "app.deckstudio.quran"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode Integer.parseInt(project.hasProperty("vc") ? project.property("vc").toString() : "8")
-        versionName(project.hasProperty("vn") ? project.property("vn").toString() : "2.8")
+        versionCode Integer.parseInt(project.hasProperty("vc") ? project.property("vc").toString() : "9")
+        versionName(project.hasProperty("vn") ? project.property("vn").toString() : "2.9")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

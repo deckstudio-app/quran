@@ -8,8 +8,9 @@ const p3=n=>String(n).padStart(3,"0");
 function sa(gn){let acc=0;for(let i=0;i<META.length;i++){if(gn<=acc+META[i][3])return[i+1,gn-acc];acc+=META[i][3]}return[114,6]}
 export const ayahUrl=(s,a,rec)=>`https://everyayah.com/data/${(RECS[rec||S.rec]||RECS.alafasy)[0]}/${p3(s)}${p3(a)}.mp3`;
 const AYAH=gn=>{const[s,a]=sa(gn);return ayahUrl(s,a)};
-// adhkar per-dhikr audio: Hisn al-Muslim read by Hamad Al-Durayhim (hisnmuslim.com)
-export const azUrl=fn=>`https://www.hisnmuslim.com/audio/ar/${fn}.mp3`;
+// adhkar per-dhikr audio: Hisn al-Muslim read by Hamad Al-Durayhim.
+// Q2.9: bundled inside the app/site (adhkar-audio/*.ogg) - plays offline, no download ever needed.
+export const azUrl=fn=>`adhkar-audio/${fn}.ogg`;
 export const AUDIO_CACHE="quran-audio";
 async function srcFor(u){try{const c=await caches.open(AUDIO_CACHE);const h=await c.match(u);if(h&&h.ok&&h.type!=="opaque"){return URL.createObjectURL(await h.blob())}}catch(e){}return u}
 export async function saveSurahOffline(s,rec,onp){

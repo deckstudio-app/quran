@@ -49,12 +49,12 @@ jobs:
         with:
           name: quran-app-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Publish release q2.8
+      - name: Publish release q2.9
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk quran-app-Q2.8.apk
-          sha256sum quran-app-Q2.8.apk | tee quran-app-Q2.8.apk.sha256
-          gh release view q2.8 >/dev/null 2>&1 || gh release create q2.8 --target "$GITHUB_SHA" --title "Q2.8 - Mushaf Almuin" --notes "Q2.8: safe update checks - the app checks for updates at most once per launch, never downloads an update by itself, asks before downloading, and remembers the last version offered. Installs in place over Q2.7 (same stable key). From Q2.6 or older: one uninstall needed, export a backup first. Web app: https://deckstudio-app.github.io/quran/"
-          gh release upload q2.8 quran-app-Q2.8.apk quran-app-Q2.8.apk.sha256 --clobber
-          gh release edit q2.7 --notes "Previous version. Latest: https://github.com/${GITHUB_REPOSITORY}/releases/tag/q2.8"
+          cp android/app/build/outputs/apk/debug/app-debug.apk quran-app-Q2.9.apk
+          sha256sum quran-app-Q2.9.apk | tee quran-app-Q2.9.apk.sha256
+          gh release view q2.9 >/dev/null 2>&1 || gh release create q2.9 --target "$GITHUB_SHA" --title "Q2.9 - Mushaf Almuin" --notes "Q2.9: all adhkar audio is now built into the app (266 clips, ~27 MB) and plays offline instantly with no download; live repeat counter on every repeated dhikr (1 of 3, 2 of 3, then Done, tap again to restart); tasbih can now count any dhikr from the full athkar collection with its written repeat count as the target. Recitation downloads stay selective per reciter (whole Quran or per surah) with progress, resume and delete. Installs in place over Q2.7/Q2.8 (same stable key). From Q2.6 or older: one uninstall needed, export a backup first. Web app: https://deckstudio-app.github.io/quran/"
+          gh release upload q2.9 quran-app-Q2.9.apk quran-app-Q2.9.apk.sha256 --clobber
+          gh release edit q2.8 --notes "Previous version. Latest: https://github.com/${GITHUB_REPOSITORY}/releases/tag/q2.9"

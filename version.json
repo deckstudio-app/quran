@@ -1,5 +1,5 @@
 {
-  "version": "Q2.8",
-  "apk": "https://github.com/deckstudio-app/quran/releases/download/q2.8/quran-app-Q2.8.apk",
-  "notes": "Q2.8: safe update checks - one check per launch, one download only with your consent"
+  "version": "Q2.9",
+  "apk": "https://github.com/deckstudio-app/quran/releases/download/q2.9/quran-app-Q2.9.apk",
+  "notes": "Q2.9: all adhkar audio built into the app - plays offline instantly, no download; live repeat counter (1 of 3, 2 of 3...); tasbih can count any dhikr from the full athkar collection"
 }

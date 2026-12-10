@@ -1,6 +1,6 @@
 // state.js - app-wide data: quran text, metadata, lazy group chunks, settings.
 import{store}from"./db.js";
-export const VERSION="Q2.8";
+export const VERSION="Q2.9";
 export const THEMES={light:["#fbf8f1","فاتح","Light"],sepia:["#f2e6cc","ورقي","Sepia"],ocean:["#1c5f94","أزرق","Blue"],rose:["#8c2f4a","وردي","Rose"],dark:["#1f2624","داكن","Dark"],black:["#000","أسود","Black"]};
 export let S=Object.assign({theme:"light",size:28,lang:"ar",taf:"muy",loc:null,method:"UmmAlQura",rec:"alafasy",qfont:"amiri",azvoice:"hamad",tr:"off",madhab:"shafi"},store.get("settings",{}));
 // translations: Tanzil.net text files converted to per-language JSON (tr/<id>.json = 114 arrays of verses)
@@ -54,10 +54,10 @@ export const RECS={
 // kind "full": one full recording of the morning/evening set (archive.org public upload, TvQuran). kind "tts": device voice.
 const ARF="https://archive.org/download/way2sona_20160320_2316";
 export const AZVOICES={
- hamad:{kind:"dhikr",ar:"حمد الدريهم",en:"Hamad Al-Durayhim",noteAr:"كل الفصول، ذكرًا ذكرًا مع التكرار",noteEn:"every chapter, dhikr by dhikr with repeats"},
- afasy:{kind:"full",ar:"مشاري راشد العفاسي",en:"Mishary Alafasy",noteAr:"تسجيل كامل: أذكار الصباح والمساء فقط",noteEn:"full recording: morning & evening sets only",m:ARF+"/athkar_03.mp3",e:ARF+"/athkar_04.mp3",mins:21},
- abbad:{kind:"full",ar:"فارس عبّاد",en:"Fares Abbad",noteAr:"تسجيل كامل: أذكار الصباح والمساء فقط",noteEn:"full recording: morning & evening sets only",m:ARF+"/athkar_05.mp3",e:ARF+"/athkar_06.mp3",mins:21},
- jibreel:{kind:"full",ar:"محمد جبريل",en:"Muhammad Jibreel",noteAr:"تسجيل كامل: أذكار الصباح والمساء فقط",noteEn:"full recording: morning & evening sets only",m:ARF+"/athkar_07.mp3",e:ARF+"/athkar_08.mp3",mins:22},
+ hamad:{kind:"dhikr",ar:"حمد الدريهم",en:"Hamad Al-Durayhim",noteAr:"كل الفصول، ذكرًا ذكرًا مع التكرار · مضمّن في التطبيق، يعمل بلا إنترنت",noteEn:"every chapter, dhikr by dhikr with repeats · built in, works offline"},
+ afasy:{kind:"full",ar:"مشاري راشد العفاسي",en:"Mishary Alafasy",noteAr:"تسجيل كامل: أذكار الصباح والمساء فقط · يحتاج إنترنت",noteEn:"full recording: morning & evening sets only · needs internet",m:ARF+"/athkar_03.mp3",e:ARF+"/athkar_04.mp3",mins:21},
+ abbad:{kind:"full",ar:"فارس عبّاد",en:"Fares Abbad",noteAr:"تسجيل كامل: أذكار الصباح والمساء فقط · يحتاج إنترنت",noteEn:"full recording: morning & evening sets only · needs internet",m:ARF+"/athkar_05.mp3",e:ARF+"/athkar_06.mp3",mins:21},
+ jibreel:{kind:"full",ar:"محمد جبريل",en:"Muhammad Jibreel",noteAr:"تسجيل كامل: أذكار الصباح والمساء فقط · يحتاج إنترنت",noteEn:"full recording: morning & evening sets only · needs internet",m:ARF+"/athkar_07.mp3",e:ARF+"/athkar_08.mp3",mins:22},
  tts:{kind:"tts",ar:"صوت الجهاز (قراءة آلية)",en:"Device voice (TTS)",noteAr:"كل الفصول، بصوت آلي",noteEn:"every chapter, synthetic voice"}
 };
 export const POS={N:"اسم",PN:"اسم علم",ADJ:"صفة",V:"فعل",P:"حرف",PRON:"ضمير",DEM:"اسم إشارة",REL:"اسم موصول",T:"ظرف زمان",LOC:"ظرف مكان",CONJ:"حرف عطف",NEG:"حرف نفي",COND:"أداة شرط",INTG:"أداة استفهام"};
