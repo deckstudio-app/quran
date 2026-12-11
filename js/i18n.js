@@ -98,6 +98,7 @@ pageLoading:["جارٍ تحميل الصفحة والتحقق منها…","Load
 pageFail:["تعذّر تحميل الصفحة أو التحقق منها. لم يُعرض نص بديل.","Could not load or verify this page. No substitute text was displayed."],
 pageOf:["صفحة %n من %t","Page %n of %t"],
 pageAria:["صفحة %n من مصحف المدينة النبوية","Madinah Mushaf, page %n"],
+focusReader:["وضع القراءة المركّز","Focused reading view"],
 printHint:["المس رقم الآية داخل الصفحة لفتحها: تشغيل وعلامة وتفسير وملاحظة. اسحب يمينًا أو يسارًا لتقليب الصفحات، ولأعلى أو لأسفل للانتقال بين الآيات.","Tap a verse number on the page for audio, bookmark, tafsir and notes. Swipe right/left to turn pages, up/down to move between verses."],
 printDlT:["حفظ صفحات المصحف للقراءة بدون إنترنت","Save printed pages for offline reading"],
 printDlHint:["صفحات مصحف المدينة النبوية الأصلية من مجمع الملك فهد (٦٠٤ صفحات، نحو ٤٥٠ ميغابايت). الصفحات التي تفتحها تُحفظ تلقائيًا على جهازك؛ هذا الزر يحفظها كلها دفعة واحدة ويمكن إيقافه واستكماله.","Original King Fahd Complex Madinah pages (604 pages, about 450 MB). Pages you open are saved on your device automatically; this saves all of them at once and can be stopped and resumed."],
