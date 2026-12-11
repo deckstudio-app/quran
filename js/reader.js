@@ -26,6 +26,7 @@ function wireModeToggle(s){
 /* ---------- surah view ---------- */
 export async function viewSurah(s,a){
   if(!(s>=1&&s<=114)){location.hash="#/";return}
+  document.body.classList.remove("printfocus");
   const m=META[s-1];$("#title").textContent=(S.lang==="en"?"Surah ":"سورة ")+m[1];
   $("#hplay").style.display="";$("#hplay").onclick=()=>playSurahFrom(s,1);
   const g=await group(s);
@@ -38,7 +39,8 @@ export async function viewSurah(s,a){
   if(print){
     h+=`<div class="btns" style="justify-content:center;margin:2px 0 8px;gap:6px"><button class="btn sm ghost" id="ayup" title="${T("prevAyah")}" aria-label="${T("prevAyah")}">▲</button><button class="btn sm ghost" id="aydn" title="${T("nextAyah")}" aria-label="${T("nextAyah")}">▼</button><button class="btn sm ghost" id="pprev" aria-label="${T("prevPage")}">‹</button><span class="chip">${T("page")} <b id="pnum"></b></span><button class="btn sm ghost" id="pnext" aria-label="${T("nextPage")}">›</button><button class="btn sm ghost" id="pzoom">${T("zoom2")}</button></div>`;
     h+=`<div id="pstage" dir="ltr"></div><div class="muted" id="pstatus" style="text-align:center;margin:8px 0 2px;font-size:13px"></div>`;
-    h+=`<div class="muted" style="text-align:center;font-size:12px;margin-bottom:10px">${T("printHint")}</div></div>`;
+    h+=`<div class="muted" id="phint" style="text-align:center;font-size:12px;margin-bottom:10px">${T("printHint")}</div></div>`;
+    h+=`<button type="button" id="pfocusbtn" class="pfocusbtn" aria-label="${T("focusReader")}" title="${T("focusReader")}">\u26F6</button>`;
     main.innerHTML=h;main.scrollTop=0;
     wireModeToggle(s);
     await viewPrint(s,a);

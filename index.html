@@ -119,10 +119,17 @@ mark{background:var(--mark);color:inherit;border-radius:4px}
 a{color:var(--accent)}
 /* ---------- official print mode (Q3.0) ---------- */
 #pstage{overflow:auto;max-height:calc(100vh - 250px);max-height:calc(100dvh - 250px);background:#fff;border:1px solid var(--line);border-radius:12px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-.pwrap{position:relative;width:100%;margin:0 auto}
-.pwrap canvas{display:block;width:100%;height:auto}
+@media(max-width:760px){#pstage{margin:0 -14px;border-left:0;border-right:0;border-radius:0}}
+.pwrap{position:relative;width:100%;margin:0 auto;overflow:hidden;aspect-ratio:.70110;background:#fff}
+.pwrap canvas{display:block;width:111.7318%;height:auto;margin-left:-5.5866%;margin-top:-7.5086%}
 #pstage.zoomed{touch-action:auto}
 #pstage.zoomed .pwrap{width:200%}
+body.printfocus header{display:none}
+body.printfocus nav{display:none}
+body.printfocus #main .surahhead,body.printfocus #main .seg,body.printfocus #main .btns,body.printfocus #pstatus,body.printfocus #phint{display:none}
+body.printfocus .pad{padding:0;max-width:none}
+body.printfocus #pstage{margin:0 auto;max-height:none;max-width:min(100%,calc((100dvh - 70px)/1.4263));border-radius:0;border-left:0;border-right:0}
+.pfocusbtn{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);inset-inline-end:10px;z-index:18;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card,#fff);box-shadow:0 1px 6px rgba(0,0,0,.18);font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;opacity:.9}
 .ayhit{position:absolute;transform:translate(-50%,-50%);min-width:26px;min-height:26px;background:transparent;border:0;padding:0;margin:0;border-radius:50%;cursor:pointer;appearance:none}
 .ayhit::after{content:"";position:absolute;inset:15%;border-radius:50%;background:transparent;transition:box-shadow .15s}
 .ayhit.bm::after{box-shadow:0 0 0 2.5px rgba(15,92,74,.9),0 0 0 5px rgba(255,255,255,.65)}

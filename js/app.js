@@ -20,7 +20,7 @@ const main=$("#main");
 let curTab="home";
 /* ---------- router ---------- */
 async function route(){
-  closeSheet();main.onclick=null;main.onscroll=null;if(R&&R.io)R.io.disconnect();
+  closeSheet();main.onclick=null;main.onscroll=null;if(R&&R.io)R.io.disconnect();document.body.classList.remove("printfocus");
   $("#hplay").style.display="none";
   const p=(location.hash||"#/").slice(2).split("/");
   const t=p[0]||"home";
