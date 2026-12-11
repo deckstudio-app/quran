@@ -90,6 +90,18 @@ adnT:["الأذان وتنبيهات الصلاة","Adhan & prayer alerts"],adnO
 adnPrev:["▶ تجربة صوت الأذان","▶ Preview adhan"],adnStop:["■ إيقاف","■ Stop"],adnTest:["تنبيه تجريبي بعد ٨ ثوانٍ","Test alert in 8 seconds"],adnTestTitle:["تنبيه تجريبي","Test alert"],adnTestBody:["هكذا سيظهر تنبيه الصلاة","This is how a prayer alert looks"],adnTestSet:["سيصلك تنبيه بعد ثوانٍ، أغلق الشاشة أو اتركها","An alert arrives in a few seconds"],adnDenied:["إذن التنبيهات مرفوض","Notification permission denied"],
 adnSrc:["صوت الأذان: تسجيل Beautiful adhan.ogg لـ Adam-synagda على ويكيميديا كومنز، ترخيص CC0 (مشاع)، مضمّن في التطبيق. أوقات التنبيه تُحسب من موقعك وطريقتك ومذهب العصر المختار.","Adhan audio: Beautiful adhan.ogg by Adam-synagda, Wikimedia Commons, CC0 public domain, bundled in the app. Alert times use your location, method and Asr setting."],
 fullDlT:["تحميل المصحف كاملًا للاستماع بدون إنترنت","Download the whole Quran for offline listening"],fullDlHint:["لقارئك المختار. حجم كبير، يحتاج مساحة وإنترنت مستقر، ويمكن إيقافه واستكماله.","For your chosen reciter. Large download; needs space and a stable connection. You can stop and resume."],
+modePrint:["صفحات المصحف","Mushaf pages"],modeText:["النص ومعاني الكلمات","Text & word meanings"],
+prevAyah:["الآية السابقة","Previous verse"],nextAyah:["الآية التالية","Next verse"],
+page:["صفحة","Page"],prevPage:["الصفحة السابقة","Previous page"],nextPage:["الصفحة التالية","Next page"],
+zoom2:["تكبير ×2","Zoom ×2"],fitPage:["حجم الصفحة","Fit page"],
+pageLoading:["جارٍ تحميل الصفحة والتحقق منها…","Loading and checking the page…"],
+pageFail:["تعذّر تحميل الصفحة أو التحقق منها. لم يُعرض نص بديل.","Could not load or verify this page. No substitute text was displayed."],
+pageOf:["صفحة %n من %t","Page %n of %t"],
+pageAria:["صفحة %n من مصحف المدينة النبوية","Madinah Mushaf, page %n"],
+printHint:["المس رقم الآية داخل الصفحة لفتحها: تشغيل وعلامة وتفسير وملاحظة. اسحب يمينًا أو يسارًا لتقليب الصفحات، ولأعلى أو لأسفل للانتقال بين الآيات.","Tap a verse number on the page for audio, bookmark, tafsir and notes. Swipe right/left to turn pages, up/down to move between verses."],
+printDlT:["حفظ صفحات المصحف للقراءة بدون إنترنت","Save printed pages for offline reading"],
+printDlHint:["صفحات مصحف المدينة النبوية الأصلية من مجمع الملك فهد (٦٠٤ صفحات، نحو ٤٥٠ ميغابايت). الصفحات التي تفتحها تُحفظ تلقائيًا على جهازك؛ هذا الزر يحفظها كلها دفعة واحدة ويمكن إيقافه واستكماله.","Original King Fahd Complex Madinah pages (604 pages, about 450 MB). Pages you open are saved on your device automatically; this saves all of them at once and can be stopped and resumed."],
+printDlBtn:["حفظ كل الصفحات","Save all pages"],printDlDel:["حذف الصفحات المحفوظة","Delete saved pages"],
 fullDlBtn:["تحميل كل السور","Download all surahs"],fullDlStop:["إيقاف","Stop"],fullDlDel:["حذف المحمّل لهذا القارئ","Delete this reciter's downloads"],fullDlEst:["الحجم المتوقع","Estimated size"],fullDlFree:["المساحة المتاحة","Free space"],fullDlTooBig:["المساحة المتاحة للتطبيق لا تكفي لهذا القارئ. اختر قارئًا أخف مثل الغامدي أو احذف تحميلات قديمة.","Not enough space for this reciter. Pick a lighter one (e.g. Al-Ghamdi) or delete old downloads."],fullDlConfirm:["سيتم تحميل نحو %s. تأكد أنك على واي فاي. متابعة؟","About %s will be downloaded. Use Wi-Fi. Continue?"],fullDlDone:["اكتمل التحميل","Download complete"],fullDlPartial:["توقف التحميل، يمكنك الاستكمال لاحقًا","Download stopped, you can resume later"],fullDlQuota:["توقف لامتلاء المساحة المخصصة للتطبيق","Stopped: app storage is full"],
 };
 export function T(k){const v=D[k];return v?(LANG==="en"?v[1]:v[0]):k}

@@ -3,6 +3,7 @@
 Static, offline-capable Quran PWA. No build step: `index.html` + data files.
 
 ## Sources and licenses
+- Printed mushaf pages (Mushaf-pages reading mode): Madinah Mushaf, King Fahd Complex for the Printing of the Holy Quran, 1441H Hafs edition, official artwork under the Complex's published permission (qurancomplex.gov.sa/mushaf-printing); pages are SHA-256-verified in-app (hafs/manifest.json) and never altered.
 - Quran text: Tanzil (tanzil.net), CC BY 3.0, verbatim, unmodified.
 - Tafsir al-Muyassar: King Fahd Complex via tanzil.net (non-commercial).
 - Word meanings/transliteration: Quran.com word-by-word API.

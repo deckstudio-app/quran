@@ -14,6 +14,7 @@ import{viewAz,viewCat}from"./azkar.js";
 import{viewTasbih}from"./tasbih.js";
 import{viewPrayer}from"./prayer.js";
 import{viewHifz}from"./hifz.js";
+import{pagesSavedCount,downloadAllPages,deleteSavedPages}from"./print.js";
 import{audioStop,playAyah,playAdhkar,azUrl,saveSurahOffline,surahSaved,TOTAL_AYAHS,recSavedCount,recDelete,estimateRecBytes,storageInfo,downloadWholeQuran}from"./audio.js";
 const main=$("#main");
 let curTab="home";
@@ -94,6 +95,7 @@ function viewSet(){
   <div class="muted" style="margin-top:6px">${en?"Tap a name to choose. ▶ plays a sample (Al-Fatiha 1:2).":"اضغط على الاسم للاختيار. زر ▶ يسمعك عينة (الفاتحة ٢)."}</div>
   <label>${en?"Save a surah for offline listening":"حفظ سورة للاستماع بدون إنترنت"}</label><div style="display:flex;gap:8px"><select id="offs" style="flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit">`+META.map((m,i)=>`<option value="${i+1}">${i+1}. ${m[1]}</option>`).join("")+`</select><button class="btn" id="offb">${en?"Save":"حفظ"}</button></div><div class="muted" id="offst" style="margin-top:6px"></div>`;
   h+=`<label>${T("fullDlT")}</label><div class="card" id="fullbox"><div class="muted" style="line-height:1.7">${T("fullDlHint")}</div><div id="fulls" style="margin:8px 0;font-size:14px"></div><div style="height:8px;border-radius:8px;background:var(--line);overflow:hidden"><div id="fullbar" style="height:100%;width:0;background:var(--accent)"></div></div><div class="btns"><button class="btn sm" id="fullgo">${T("fullDlBtn")}</button><button class="btn sm ghost" id="fullstop" style="display:none">${T("fullDlStop")}</button><button class="btn sm ghost" id="fulldel">${T("fullDlDel")}</button></div></div>`;
+  h+=`<label>${T("printDlT")}</label><div class="card"><div class="muted" style="line-height:1.7">${T("printDlHint")}</div><div id="pgf" style="margin:8px 0;font-size:14px"></div><div style="height:8px;border-radius:8px;background:var(--line);overflow:hidden"><div id="pgbar" style="height:100%;width:0;background:var(--accent)"></div></div><div class="btns"><button class="btn sm" id="pggo">${T("printDlBtn")}</button><button class="btn sm ghost" id="pgstop" style="display:none">${T("fullDlStop")}</button><button class="btn sm ghost" id="pgdel">${T("printDlDel")}</button></div></div>`;
   h+=`<label>${T("azVoiceT")}</label><div id="azvl">`+Object.entries(AZVOICES).map(([k,v])=>`<div class="card ropt ${S.azvoice===k?"sel":""}" data-v="${k}"><span style="flex:1">${en?v.en:v.ar}<br><small class="muted">${en?v.noteEn:v.noteAr}</small></span><button class="btn sm ghost" data-azpv="${k}">▶</button></div>`).join("")+`</div>
   <div class="muted" style="margin-top:6px">${en?"Tap a name to choose. ▶ plays a sample. Full recordings cover the morning and evening sets; every other chapter plays dhikr by dhikr.":"اضغط على الاسم للاختيار. زر ▶ يسمعك عينة. التسجيلات الكاملة لأذكار الصباح والمساء فقط؛ بقية الفصول تُشغَّل ذكرًا ذكرًا."}</div>`;
   h+=`<label>${T("trT")}</label><div id="trl">`+Object.entries(TRS).map(([k,v])=>`<div class="card ropt ${S.tr===k?"sel":""}" data-tr="${k}"><span style="flex:1">${k==="off"?T("trOff"):`${v[0]}<br><small class="muted">${v[3]}</small>`}</span></div>`).join("")+`</div><div class="muted" style="margin-top:6px">${T("trHint")}</div>`;
@@ -101,6 +103,7 @@ function viewSet(){
   h+=`<label>${T("lang")}</label><div class="seg" style="max-width:260px"><button data-l="ar" class="${LANG==="ar"?"on":""}">العربية</button><button data-l="en" class="${LANG==="en"?"on":""}">English</button></div>`;
   h+=`<div class="sep"></div><b>${T("about")}</b><div class="card muted" style="line-height:2;margin-top:8px">${T("version")} <b style="color:var(--accent)">${VERSION}</b><br>
   <b>${T("sourcesT")}</b><br>
+  • ${S.lang==="en"?"Printed mushaf pages (reading mode \u201cMushaf pages\u201d): Madinah Mushaf, King Fahd Complex for the Printing of the Holy Quran, 1441H Hafs edition, official artwork used under the Complex\u2019s published permission (qurancomplex.gov.sa/mushaf-printing); every page is integrity-checked (SHA-256) in the app before display":"صفحات المصحف (وضع «صفحات المصحف»): مصحف المدينة النبوية، مجمع الملك فهد لطباعة المصحف الشريف، إصدار ١٤٤١هـ، رواية حفص، الأصل الرسمي بإذن المجمع المنشور (qurancomplex.gov.sa/mushaf-printing)، مع التحقق من سلامة كل صفحة (SHA-256) داخل التطبيق قبل عرضها"}<br>
   • ${S.lang==="en"?"Quran text (Uthmani): Tanzil project, CC BY 3.0, unmodified":"نص القرآن (الرسم العثماني): مشروع تنزيل tanzil.net، CC BY 3.0، دون تعديل"}<br>
   • ${S.lang==="en"?"Al-Muyassar tafsir: King Fahd Complex (non-commercial use)":"التفسير الميسر: مجمع الملك فهد (للاستخدام غير التجاري)"}<br>
   • ${S.lang==="en"?"Al-Jalalayn tafsir: classical, public domain (via tafsir_api, MIT)":"تفسير الجلالين: تراث عام (عبر tafsir_api، MIT)"}<br>
@@ -158,6 +161,18 @@ function viewSet(){
     const r=await downloadWholeQuran(S.rec,(d,t,b,f)=>{const s2=$("#fulls");if(!s2)return;s2.textContent=en?`${d} / ${t} verses · ${mb(b)} new${f?` · ${f} failed`:""}`:`${d} من ${t} آية · ${mb(b)} جديد${f?` · فشل ${f}`:""}`;const bar=$("#fullbar");if(bar)bar.style.width=(d/t*100)+"%"},fctl);
     fctl=null;const fs=$("#fullstop");if(fs)fs.style.display="none";const g2=$("#fullgo");if(g2)g2.disabled=false;
     toast(r.quota?T("fullDlQuota"):(r.done>=r.total?T("fullDlDone"):T("fullDlPartial")));await updFull();
+  };
+  const updPg=async()=>{const n=await pagesSavedCount();const st=$("#pgf");if(!st)return;st.textContent=en?`${n} / 604 pages saved`:`المحفوظ ${ar(n)} من ٦٠٤ صفحات`;const bar=$("#pgbar");if(bar)bar.style.width=(n/604*100)+"%"};
+  updPg();let pgctl=null;
+  $("#pgdel").onclick=async()=>{await deleteSavedPages();await updPg();toast("✓")};
+  $("#pgstop").onclick=()=>{if(pgctl)pgctl.stop=true};
+  $("#pggo").onclick=async()=>{
+    const go=$("#pggo"),st=$("#pgf");go.disabled=true;st.textContent="…";
+    if(!confirm(T("fullDlConfirm").replace("%s",en?"450 MB":"٤٥٠ ميغابايت"))){go.disabled=false;await updPg();return}
+    pgctl={stop:false};$("#pgstop").style.display="";
+    const r=await downloadAllPages((d,t,f)=>{const s2=$("#pgf");if(!s2)return;s2.textContent=en?`${d} / ${t} pages${f?` · ${f} failed`:""}`:`${ar(d)} من ${ar(t)} صفحة${f?` · فشل ${ar(f)}`:""}`;const bar=$("#pgbar");if(bar)bar.style.width=(d/t*100)+"%"},pgctl);
+    pgctl=null;const fs=$("#pgstop");if(fs)fs.style.display="none";go.disabled=false;
+    toast(r.done>=r.total?T("fullDlDone"):T("fullDlPartial"));await updPg();
   };
   $("#offb").onclick=async()=>{const s=+$("#offs").value,btn=$("#offb");btn.disabled=true;const r=await saveSurahOffline(s,S.rec,(k,n)=>{$("#offst").textContent=`${k}/${n}…`});btn.disabled=false;await updOff();if(r.fail)$("#offst").textContent+=en?" (stopped: check internet)":" (توقف: تأكد من الإنترنت)"};
   $("#upd").onclick=async()=>{if(!confirm(T("bkUpdWarn")))return;try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.reload()};

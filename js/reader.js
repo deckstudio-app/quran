@@ -1,15 +1,28 @@
 // reader.js - mushaf reading view: verses, word sheet (meaning + inline tafsir),
 // verse sheet (audio, bookmark, tafsir), hifz mode, khatma auto-tracking.
-import{Q,META,S,group,tjal,tgh,tsaadi,POS,gnOf,gnStart,loadTr,trText,TRS}from"./state.js";
+import{Q,META,S,saveS,group,tjal,tgh,tsaadi,POS,gnOf,gnStart,loadTr,trText,TRS}from"./state.js";
 import{noteEditor,shareSheet,noteGet}from"./extras.js";
 import{T}from"./i18n.js";
 import{$,ar,esc,norm,toast,openSheet,closeSheet,debounce,copy}from"./ui.js";
 import{idbGet,idbPut,idbDel,idbAll,bitsGet,bitsSet,s2b,b2s,bitsNew,markReadDay}from"./db.js";
 import{playAyah,playRange,playWord,audioStop,ayahUrl}from"./audio.js";
+import{viewPrint}from"./print.js";
 const main=$("#main");
 export let R=null;                 // current reader state {s,g,bm:Set,hifz:bool,hidden:bool}
 let ktTimer=null,ktDirty=new Set();// khatma write coalescing
 export function setR(v){R=v}
+function wireModeToggle(s){
+  document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{
+    const mode=b.dataset.rm;if((S.rmode||"print")===mode)return;
+    // carry the current position across the switch
+    let a=1;
+    if(mode==="text"){import("./print.js").then(pp=>{const p=pp.printActive();S.rmode=mode;saveS();viewSurah(p&&p.s?p.s:s,p&&p.a?p.a:1)})}
+    else{S.rmode=mode;saveS();
+      const top=main.getBoundingClientRect().top+10;let cur=1;
+      for(const v of main.querySelectorAll(".vs")){const r=v.getBoundingClientRect();if(r.bottom>top){cur=+v.dataset.a;break}}
+      viewSurah(s,cur)}
+  });
+}
 /* ---------- surah view ---------- */
 export async function viewSurah(s,a){
   if(!(s>=1&&s<=114)){location.hash="#/";return}
@@ -19,14 +32,34 @@ export async function viewSurah(s,a){
   R={s,g,next:0,total:m[3],hifz:false};
   const bm=new Set((await idbAll("bm")).map(x=>x.k));R.bm=bm;R.nt=new Set((await idbAll("notes")).map(x=>x.k));
   try{await loadTr()}catch(e){toast(T("trFail"))}
+  const print=(S.rmode||"print")!=="text";
   let h=`<div class="pad"><div class="surahhead"><div class="ban">سورة ${m[1]}</div><small>${m[4]==="makkah"?T("makkah"):T("madinah")} · ${ar(m[3])} ${T("ayahs")} · ${T("revelOrder")} ${ar(m[5])}</small></div>`;
+  h+=`<div class="seg" style="max-width:360px;margin:0 auto 10px"><button data-rm="print" class="${print?"on":""}">${T("modePrint")}</button><button data-rm="text" class="${print?"":"on"}">${T("modeText")}</button></div>`;
+  if(print){
+    h+=`<div class="btns" style="justify-content:center;margin:2px 0 8px;gap:6px"><button class="btn sm ghost" id="ayup" title="${T("prevAyah")}" aria-label="${T("prevAyah")}">▲</button><button class="btn sm ghost" id="aydn" title="${T("nextAyah")}" aria-label="${T("nextAyah")}">▼</button><button class="btn sm ghost" id="pprev" aria-label="${T("prevPage")}">‹</button><span class="chip">${T("page")} <b id="pnum"></b></span><button class="btn sm ghost" id="pnext" aria-label="${T("nextPage")}">›</button><button class="btn sm ghost" id="pzoom">${T("zoom2")}</button></div>`;
+    h+=`<div id="pstage" dir="ltr"></div><div class="muted" id="pstatus" style="text-align:center;margin:8px 0 2px;font-size:13px"></div>`;
+    h+=`<div class="muted" style="text-align:center;font-size:12px;margin-bottom:10px">${T("printHint")}</div></div>`;
+    main.innerHTML=h;main.scrollTop=0;
+    wireModeToggle(s);
+    await viewPrint(s,a);
+    return;
+  }
   if(s!==1&&s!==9)h+=`<div class="bism">${T("bismillah")}</div>`;
-  h+=`<div class="btns" style="justify-content:center;margin:4px 0 10px"><button class="btn sm ghost" id="hifzT">${T("hifzMode")}</button><button class="btn sm ghost" id="hideT" style="display:none">${T("hideWords")}</button></div>`;
+  h+=`<div class="btns" style="justify-content:center;margin:4px 0 10px"><button class="btn sm ghost" id="ayup">▲ ${T("prevAyah")}</button><button class="btn sm ghost" id="aydn">▼ ${T("nextAyah")}</button><button class="btn sm ghost" id="hifzT">${T("hifzMode")}</button><button class="btn sm ghost" id="hideT" style="display:none">${T("hideWords")}</button></div>`;
   h+=`<div class="q" id="qt" style="font-size:${S.size}px"></div><div id="more" style="height:40px"></div>`;
   const pn=[];if(s>1)pn.push(`<button class="btn ghost" onclick="location.hash='#/s/${s-1}'">◀ ${META[s-2][1]}</button>`);if(s<114)pn.push(`<button class="btn ghost" onclick="location.hash='#/s/${s+1}'">${META[s][1]} ▶</button>`);
   h+=`<div class="btns" style="justify-content:space-between">${pn.join("")}</div></div>`;
   main.innerHTML=h;main.scrollTop=0;
+  wireModeToggle(s);
   $("#hifzT").onclick=toggleHifz;$("#hideT").onclick=toggleHide;
+  const stepV=d=>{const top=main.getBoundingClientRect().top+10;let cur=1;for(const v of main.querySelectorAll(".vs")){const r=v.getBoundingClientRect();if(r.bottom>top){cur=+v.dataset.a;break}}
+    const na=cur+d;
+    if(na>META[s-1][3]){if(s<114)location.hash=`#/s/${s+1}/1`;return}
+    if(na<1){if(s>1)location.hash=`#/s/${s-1}/${META[s-2][3]}`;return}
+    if(R.next<na)renderChunk(na+10-R.next);
+    const el=document.getElementById("v"+na);if(el){el.scrollIntoView({block:"start"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1800)}
+    import("./db.js").then(dd=>dd.store.set("last",[s,na]))};
+  $("#ayup").onclick=()=>stepV(-1);$("#aydn").onclick=()=>stepV(1);
   renderChunk(Math.max(40,a+10));
   if(a>1){const el=document.getElementById("v"+a);if(el){el.scrollIntoView({block:"start"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1800)}}
   const io=new IntersectionObserver(es=>{if(es[0].isIntersecting&&R&&R.next<R.total)renderChunk(40)},{root:main,rootMargin:"600px"});
@@ -174,7 +207,7 @@ export async function openVerse(s,a){
   $("#vb").onclick=async()=>{
     if(R.bm.has(key)){R.bm.delete(key);await idbDel("bm",key);toast(T("bmRemoved"))}
     else{R.bm.add(key);await idbPut("bm",{k:key});toast(T("bmSaved"))}
-    const el=document.getElementById("v"+a);if(el)el.classList.toggle("bm",R.bm.has(key));closeSheet();
+    const el=document.getElementById("v"+a);if(el)el.classList.toggle("bm",R.bm.has(key));if(R.onbm)R.onbm();closeSheet();
   };
   $("#vm").onclick=async()=>{
     const k=key,ex=await idbGet("hifz",k);
